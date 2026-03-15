@@ -7,8 +7,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Plus, Search, Pencil, Trash2, Upload, Quote, Loader2, EyeOff } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/components/ui/use-toast";
 import { useAuth } from "@/context/AuthContext";
@@ -47,18 +45,12 @@ const emptyForm: TestimonialFormState = {
 
 const allowedRoles = ["super_admin", "content_manager"] as const;
 
-const categoryOptions: { value: TestimonialCategory; label: string }[] = [
-  { value: "supporter", label: "Supporter" },
-  { value: "intern", label: "Intern" },
-];
-
 const TestimonialsManagement = () => {
   const { role } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
   const [searchTerm, setSearchTerm] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState<"all" | TestimonialCategory>("all");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [createForm, setCreateForm] = useState<TestimonialFormState>(emptyForm);
@@ -79,23 +71,24 @@ const TestimonialsManagement = () => {
 
   const filteredTestimonials = useMemo(() => {
     const term = searchTerm.toLowerCase().trim();
-    return testimonials.filter((item) => {
-      if (categoryFilter !== "all" && item.category !== categoryFilter) return false;
-      if (!term) return true;
-      return [item.name, item.quote, item.role, item.institute, item.university, item.batch].some((value) =>
-        (value ?? "").toLowerCase().includes(term)
-      );
-    });
-  }, [testimonials, searchTerm, categoryFilter]);
+    return testimonials
+      .filter((item) => item.category === "supporter")
+      .filter((item) => {
+        if (!term) return true;
+        return [item.name, item.quote, item.role, item.institute].some((value) =>
+          (value ?? "").toLowerCase().includes(term)
+        );
+      });
+  }, [testimonials, searchTerm]);
 
   const buildCreatePayload = (form: TestimonialFormState, photoUrl?: string | null) => ({
-    category: form.category,
+    category: "supporter" as const,
     name: form.name.trim(),
     quote: form.quote.trim(),
-    role: form.category === "supporter" ? form.role.trim() : null,
-    institute: form.category === "supporter" ? form.institute.trim() : null,
-    university: form.category === "intern" ? form.university.trim() : null,
-    batch: form.category === "intern" ? form.batch.trim() : null,
+    role: form.role.trim() || null,
+    institute: form.institute.trim() || null,
+    university: null,
+    batch: null,
     photo_url: photoUrl ?? (form.photo_url?.trim() ? form.photo_url.trim() : null),
     is_published: form.is_published,
   });
@@ -228,35 +221,19 @@ const TestimonialsManagement = () => {
     );
   }
 
-  const CategoryBadge = ({ category }: { category: TestimonialCategory }) => (
-    <Badge variant="secondary" className="capitalize">
-      {category === "supporter" ? "Supporter" : "Intern"}
-    </Badge>
+  const renderMeta = (testimonial: Testimonial) => (
+    <>
+      {testimonial.role && <p className="text-sm text-muted-foreground">{testimonial.role}</p>}
+      {testimonial.institute && <p className="text-xs text-muted-foreground">{testimonial.institute}</p>}
+    </>
   );
-
-  const renderMeta = (testimonial: Testimonial) => {
-    if (testimonial.category === "supporter") {
-      return (
-        <>
-          {testimonial.role && <p className="text-sm text-muted-foreground">{testimonial.role}</p>}
-          {testimonial.institute && <p className="text-xs text-muted-foreground">{testimonial.institute}</p>}
-        </>
-      );
-    }
-    return (
-      <>
-        {testimonial.university && <p className="text-sm text-muted-foreground">{testimonial.university}</p>}
-        {testimonial.batch && <p className="text-xs text-primary">Batch {testimonial.batch}</p>}
-      </>
-    );
-  };
 
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
           <h1 className="text-2xl font-bold">Testimonials</h1>
-          <p className="text-muted-foreground">Manage quotes from supporters and interns.</p>
+          <p className="text-muted-foreground">Manage quotes from supporters.</p>
         </div>
         <Dialog open={isCreateOpen} onOpenChange={handleCreateDialogChange}>
           <DialogTrigger asChild>
@@ -289,93 +266,39 @@ const TestimonialsManagement = () => {
                   <p className="text-xs text-muted-foreground mt-1">Square images work best.</p>
                 </div>
               </div>
+              <div className="space-y-2">
+                <Label htmlFor="create-name">Full Name</Label>
+                <Input
+                  id="create-name"
+                  placeholder="Enter full name"
+                  value={createForm.name}
+                  onChange={(e) => setCreateForm((prev) => ({ ...prev, name: e.target.value }))}
+                  required
+                />
+              </div>
+
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="create-category">Type</Label>
-                  <Select
-                    value={createForm.category}
-                    onValueChange={(value) =>
-                      setCreateForm((prev) => ({
-                        ...prev,
-                        category: value as TestimonialCategory,
-                        role: "",
-                        institute: "",
-                        university: "",
-                        batch: "",
-                      }))
-                    }
-                  >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select type" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {categoryOptions.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {option.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Label htmlFor="create-role">Role</Label>
+                  <Input
+                    id="create-role"
+                    placeholder="e.g., Professor"
+                    value={createForm.role}
+                    onChange={(e) => setCreateForm((prev) => ({ ...prev, role: e.target.value }))}
+                    required
+                  />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="create-name">Full Name</Label>
+                  <Label htmlFor="create-institute">Institute</Label>
                   <Input
-                    id="create-name"
-                    placeholder="Enter full name"
-                    value={createForm.name}
-                    onChange={(e) => setCreateForm((prev) => ({ ...prev, name: e.target.value }))}
+                    id="create-institute"
+                    placeholder="e.g., National Defence University"
+                    value={createForm.institute}
+                    onChange={(e) => setCreateForm((prev) => ({ ...prev, institute: e.target.value }))}
                     required
                   />
                 </div>
               </div>
-
-              {createForm.category === "supporter" ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="create-role">Role</Label>
-                    <Input
-                      id="create-role"
-                      placeholder="e.g., Professor"
-                      value={createForm.role}
-                      onChange={(e) => setCreateForm((prev) => ({ ...prev, role: e.target.value }))}
-                      required
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="create-institute">Institute</Label>
-                    <Input
-                      id="create-institute"
-                      placeholder="e.g., National Defence University"
-                      value={createForm.institute}
-                      onChange={(e) => setCreateForm((prev) => ({ ...prev, institute: e.target.value }))}
-                      required
-                    />
-                  </div>
-                </div>
-              ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="create-university">University</Label>
-                    <Input
-                      id="create-university"
-                      placeholder="e.g., QAU"
-                      value={createForm.university}
-                      onChange={(e) => setCreateForm((prev) => ({ ...prev, university: e.target.value }))}
-                      required
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="create-batch">Batch (Year)</Label>
-                    <Input
-                      id="create-batch"
-                      placeholder="e.g., 2024"
-                      value={createForm.batch}
-                      onChange={(e) => setCreateForm((prev) => ({ ...prev, batch: e.target.value }))}
-                      required
-                    />
-                  </div>
-                </div>
-              )}
 
               <div className="space-y-2">
                 <Label htmlFor="create-quote">Quote</Label>
@@ -424,19 +347,6 @@ const TestimonialsManagement = () => {
             className="pl-10 w-64"
           />
         </div>
-        <Select
-          value={categoryFilter}
-          onValueChange={(value) => setCategoryFilter(value as "all" | TestimonialCategory)}
-        >
-          <SelectTrigger className="w-40">
-            <SelectValue placeholder="All types" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All types</SelectItem>
-            <SelectItem value="supporter">Supporters</SelectItem>
-            <SelectItem value="intern">Interns</SelectItem>
-          </SelectContent>
-        </Select>
       </div>
 
       {isLoading && (
@@ -476,7 +386,6 @@ const TestimonialsManagement = () => {
                     <div className="flex flex-col">
                       <div className="flex items-center gap-2">
                         <h3 className="font-semibold">{testimonial.name}</h3>
-                        <CategoryBadge category={testimonial.category} />
                         {!testimonial.is_published && <EyeOff className="h-4 w-4 text-muted-foreground" title="Hidden" />}
                       </div>
                       {renderMeta(testimonial)}
@@ -532,88 +441,36 @@ const TestimonialsManagement = () => {
               </div>
             </div>
 
+            <div className="space-y-2">
+              <Label htmlFor="edit-name">Full Name</Label>
+              <Input
+                id="edit-name"
+                value={editForm.name}
+                onChange={(e) => setEditForm((prev) => ({ ...prev, name: e.target.value }))}
+                required
+              />
+            </div>
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="edit-category">Type</Label>
-                <Select
-                  value={editForm.category}
-                  onValueChange={(value) =>
-                    setEditForm((prev) => ({
-                      ...prev,
-                      category: value as TestimonialCategory,
-                      role: "",
-                      institute: "",
-                      university: "",
-                      batch: "",
-                    }))
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select type" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {categoryOptions.map((option) => (
-                      <SelectItem key={option.value} value={option.value}>
-                        {option.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Label htmlFor="edit-role">Role</Label>
+                <Input
+                  id="edit-role"
+                  value={editForm.role}
+                  onChange={(e) => setEditForm((prev) => ({ ...prev, role: e.target.value }))}
+                  required
+                />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="edit-name">Full Name</Label>
+                <Label htmlFor="edit-institute">Institute</Label>
                 <Input
-                  id="edit-name"
-                  value={editForm.name}
-                  onChange={(e) => setEditForm((prev) => ({ ...prev, name: e.target.value }))}
+                  id="edit-institute"
+                  value={editForm.institute}
+                  onChange={(e) => setEditForm((prev) => ({ ...prev, institute: e.target.value }))}
                   required
                 />
               </div>
             </div>
-
-            {editForm.category === "supporter" ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="edit-role">Role</Label>
-                  <Input
-                    id="edit-role"
-                    value={editForm.role}
-                    onChange={(e) => setEditForm((prev) => ({ ...prev, role: e.target.value }))}
-                    required
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="edit-institute">Institute</Label>
-                  <Input
-                    id="edit-institute"
-                    value={editForm.institute}
-                    onChange={(e) => setEditForm((prev) => ({ ...prev, institute: e.target.value }))}
-                    required
-                  />
-                </div>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="edit-university">University</Label>
-                  <Input
-                    id="edit-university"
-                    value={editForm.university}
-                    onChange={(e) => setEditForm((prev) => ({ ...prev, university: e.target.value }))}
-                    required
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="edit-batch">Batch (Year)</Label>
-                  <Input
-                    id="edit-batch"
-                    value={editForm.batch}
-                    onChange={(e) => setEditForm((prev) => ({ ...prev, batch: e.target.value }))}
-                    required
-                  />
-                </div>
-              </div>
-            )}
 
             <div className="space-y-2">
               <Label htmlFor="edit-quote">Quote</Label>

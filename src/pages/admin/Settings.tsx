@@ -51,6 +51,10 @@ const emptyProgramForm: ProgramFormState = {
   is_published: true,
 };
 
+const HERO_ASPECT_RATIO = 16 / 9;
+const HERO_ASPECT_TOLERANCE = 0.08; // ±8% keeps landscape shots without being too strict
+const HERO_RECOMMENDED_SIZE = "1600 x 900 (16:9)";
+
 const normalizeActivities = (items: string[]) =>
   items
     .map((item) => item.trim())
@@ -117,6 +121,7 @@ const Settings = () => {
     onSuccess: () => {
       toast({ title: "Hero slide added", description: "Slide is live on homepage." });
       setNewSlideFile(null);
+      if (newSlidePreview) URL.revokeObjectURL(newSlidePreview);
       setNewSlidePreview(null);
       queryClient.invalidateQueries({ queryKey: ["hero-slides"] });
     },
@@ -358,6 +363,56 @@ const Settings = () => {
       setEditProgramPreview(file ? URL.createObjectURL(file) : null);
     }
   };
+
+  const validateHeroImageAspect = (file: File) =>
+    new Promise<boolean>((resolve) => {
+      const previewUrl = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const aspect = img.width / img.height;
+        URL.revokeObjectURL(previewUrl);
+        resolve(Math.abs(aspect - HERO_ASPECT_RATIO) <= HERO_ASPECT_RATIO * HERO_ASPECT_TOLERANCE);
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(previewUrl);
+        resolve(false);
+      };
+      img.src = previewUrl;
+    });
+
+  const handleHeroMediaChange = async (file: File | null) => {
+    if (newSlidePreview) URL.revokeObjectURL(newSlidePreview);
+
+    if (!file) {
+      setNewSlideFile(null);
+      setNewSlidePreview(null);
+      return;
+    }
+
+    if (file.type.startsWith("image")) {
+      const isValid = await validateHeroImageAspect(file);
+      if (!isValid) {
+        toast({
+          title: "Use a 16:9 image",
+          description: `Upload a landscape image (${HERO_RECOMMENDED_SIZE}) so it fits the hero without overflowing.`,
+          variant: "destructive",
+        });
+        setNewSlideFile(null);
+        setNewSlidePreview(null);
+        return;
+      }
+    }
+
+    const previewUrl = URL.createObjectURL(file);
+    setNewSlideFile(file);
+    setNewSlidePreview(previewUrl);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (newSlidePreview) URL.revokeObjectURL(newSlidePreview);
+    };
+  }, [newSlidePreview]);
 
   useEffect(() => {
     if (!settings) return;
@@ -633,7 +688,10 @@ const Settings = () => {
           <Card>
             <CardHeader>
               <CardTitle>Hero Media Slider</CardTitle>
-              <CardDescription>Add images or videos; they will rotate on the homepage hero.</CardDescription>
+              <CardDescription>
+                Add landscape media for the homepage hero. Use 16:9 images ({HERO_RECOMMENDED_SIZE}) or short videos so
+                nothing overflows or crops awkwardly.
+              </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid md:grid-cols-3 gap-4">
@@ -663,15 +721,14 @@ const Settings = () => {
                 <div className="border-2 border-dashed border-border rounded-lg p-4 flex flex-col items-center justify-center gap-3">
                   <div className="w-full">
                     <Label htmlFor="hero-media">Add Image or Video</Label>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Recommended: {HERO_RECOMMENDED_SIZE} JPG/PNG or landscape MP4. Large images are auto-scaled to fit.
+                    </p>
                     <Input
                       id="hero-media"
                       type="file"
                       accept="image/*,video/*"
-                      onChange={(e) => {
-                        const file = e.target.files?.[0] ?? null;
-                        setNewSlideFile(file);
-                        setNewSlidePreview(file ? URL.createObjectURL(file) : null);
-                      }}
+                      onChange={(e) => handleHeroMediaChange(e.target.files?.[0] ?? null)}
                       disabled={createSlideMutation.isPending}
                     />
                   </div>

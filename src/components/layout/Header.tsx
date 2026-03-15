@@ -11,7 +11,7 @@ const primaryNavItems = [
   { name: "About", path: "/about" },
   { name: "Programs", path: "/programs" },
   { name: "Events", path: "/events" },
-  { name: "Join Us", path: "/join" },
+  { name: "Testimonials", path: "/testimonials" },
   { name: "Contact", path: "/contact" },
 ];
 
@@ -19,7 +19,6 @@ const secondaryNavItems = [
   { name: "Alumni", path: "/alumni" },
   { name: "Publications", path: "/publications" },
   { name: "Collaborators", path: "/collaborators" },
-  { name: "Testimonials", path: "/testimonials" },
   { name: "Team", path: "/team" },
 ];
 
@@ -50,16 +49,18 @@ export const Header = () => {
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-16 lg:h-20">
           {/* Logo */}
-          <Link to="/" className="flex items-center gap-2">
-            {settings?.logo_url ? (
-              <img src={settings.logo_url} alt={siteName} className="w-10 h-10 lg:w-12 lg:h-12 object-contain rounded-full bg-muted" />
-            ) : (
-              <div className="w-10 h-10 lg:w-12 lg:h-12 bg-primary rounded-full flex items-center justify-center">
-                <span className="text-primary-foreground font-bold text-lg lg:text-xl">
-                  {siteName?.[0]?.toUpperCase() ?? "H"}
-                </span>
-              </div>
-            )}
+          <Link to="/" className="flex items-center gap-3">
+            <div className="h-12 w-12 lg:h-14 lg:w-14 overflow-hidden rounded-full shrink-0 bg-muted">
+              {settings?.logo_url ? (
+                <img src={settings.logo_url} alt={siteName} className="h-full w-full object-cover" />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center bg-primary">
+                  <span className="text-primary-foreground font-bold text-lg lg:text-xl">
+                    {siteName?.[0]?.toUpperCase() ?? "H"}
+                  </span>
+                </div>
+              )}
+            </div>
             <div className="hidden sm:block">
               <h1 className="font-serif font-bold text-foreground text-lg lg:text-xl">{siteName}</h1>
               <p className="text-xs text-muted-foreground">{slogan}</p>
@@ -121,7 +122,7 @@ export const Header = () => {
             </div>
           </nav>
 
-          {/* Right Actions */}
+          {/* Right Actions: Login, then Join Us (extreme right, vertical edge touching end) */}
           <div className="flex items-center gap-2">
             {session ? (
               <Button asChild variant="outline" size="sm" className="hidden md:flex gap-2">
@@ -138,6 +139,15 @@ export const Header = () => {
                 </Link>
               </Button>
             )}
+            <Link
+              to="/join"
+              className="relative flex items-center shrink-0 bg-red-600 text-white font-semibold text-sm pl-6 pr-4 py-2.5 -mr-4 hover:bg-red-700 transition-colors ml-1"
+              style={{
+                clipPath: "polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 50%)",
+              }}
+            >
+              Join Us
+            </Link>
             <Button
               variant="ghost"
               size="icon"
@@ -186,8 +196,18 @@ export const Header = () => {
                   </Link>
                 ))}
               </div>
-              <div className="flex items-center gap-2 px-4 pt-4 mt-2 border-t border-border">
-                <Button asChild variant="outline" size="sm" className="flex-1 gap-2">
+              <div className="flex flex-col gap-2 px-4 pt-4 mt-2 border-t border-border">
+                <Link
+                  to="/join"
+                  onClick={() => setIsOpen(false)}
+                  className="flex items-center justify-center w-full py-2.5 pl-6 pr-4 bg-red-600 text-white font-semibold text-sm hover:bg-red-700 transition-colors rounded-sm"
+                  style={{
+                    clipPath: "polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 50%)",
+                  }}
+                >
+                  Join Us
+                </Link>
+                <Button asChild variant="outline" size="sm" className="w-full gap-2">
                   <Link to={session ? "/admin" : "/admin/login"} onClick={() => setIsOpen(false)}>
                     <User className="h-4 w-4" />
                     {session ? accountLabel : "Member Login"}
