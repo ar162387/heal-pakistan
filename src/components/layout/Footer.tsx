@@ -5,8 +5,7 @@ import { useSiteSettings } from "@/hooks/use-site-settings";
 const quickLinks = [
   { name: "Home", path: "/" },
   { name: "About Us", path: "/about" },
-  { name: "Programs", path: "/programs" },
-  { name: "Events", path: "/events" },
+  { name: "Activities", path: "/activities" },
   { name: "Alumni", path: "/alumni" },
   { name: "Publications", path: "/publications" },
 ];

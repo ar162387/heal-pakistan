@@ -8,7 +8,8 @@
     "build": "vite build",
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "reset:user-password": "node scripts/reset-user-password.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",

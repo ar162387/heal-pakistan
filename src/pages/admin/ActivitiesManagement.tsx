@@ -6,15 +6,15 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Plus, Search, Pencil, Trash2, Calendar, MapPin, Upload, Loader2, Star, EyeOff, Eye, ArrowUp, ArrowDown, X } from "lucide-react";
+import { Plus, Search, Pencil, Trash2, Calendar, MapPin, Loader2, Star, EyeOff, Eye, ArrowUp, ArrowDown, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/components/ui/use-toast";
 import { useAuth } from "@/context/AuthContext";
-import { Event } from "@/types/events";
-import { createEvent, deleteEvent, listEvents, removeEventGalleryImage, updateEvent, uploadEventImage } from "@/api/events";
+import { Activity } from "@/types/activities";
+import { createActivity, deleteActivity, listActivities, removeActivityGalleryImage, updateActivity, uploadActivityImage } from "@/api/activities";
 
-type EventFormState = {
+type ActivityFormState = {
   title: string;
   description: string;
   location: string;
@@ -26,7 +26,7 @@ type EventFormState = {
   is_published: boolean;
 };
 
-const emptyForm: EventFormState = {
+const emptyForm: ActivityFormState = {
   title: "",
   description: "",
   location: "",
@@ -40,10 +40,10 @@ const emptyForm: EventFormState = {
 
 const allowedRoles = ["super_admin", "content_manager"] as const;
 
-const getEventStatus = (event: Event) => {
+const getActivityStatus = (activity: Activity) => {
   const now = new Date();
-  const start = new Date(event.starts_at);
-  const end = event.ends_at ? new Date(event.ends_at) : null;
+  const start = new Date(activity.starts_at);
+  const end = activity.ends_at ? new Date(activity.ends_at) : null;
 
   if (start > now) return { label: "upcoming", className: "bg-blue-600 text-white" };
   if (end && now > end) return { label: "completed", className: "bg-slate-700 text-white" };
@@ -83,7 +83,7 @@ const formatInputDate = (value?: string | null) => {
   return value.slice(0, 16);
 };
 
-const EventsManagement = () => {
+const ActivitiesManagement = () => {
   const { role } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -91,44 +91,44 @@ const EventsManagement = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
-  const [createForm, setCreateForm] = useState<EventFormState>(emptyForm);
-  const [editForm, setEditForm] = useState<EventFormState>(emptyForm);
+  const [createForm, setCreateForm] = useState<ActivityFormState>(emptyForm);
+  const [editForm, setEditForm] = useState<ActivityFormState>(emptyForm);
   const [createBanner, setCreateBanner] = useState<File | null>(null);
   const [editBanner, setEditBanner] = useState<File | null>(null);
   const [createGalleryFiles, setCreateGalleryFiles] = useState<QueuedImage[]>([]);
   const [editGalleryFiles, setEditGalleryFiles] = useState<QueuedImage[]>([]);
-  const [editingEvent, setEditingEvent] = useState<Event | null>(null);
+  const [editingActivity, setEditingActivity] = useState<Activity | null>(null);
 
   const isAllowed = role ? allowedRoles.includes(role as typeof allowedRoles[number]) : false;
 
-  const { data: events, isLoading, isError } = useQuery({
-    queryKey: ["events"],
-    queryFn: listEvents,
+  const { data: activities, isLoading, isError } = useQuery({
+    queryKey: ["activities"],
+    queryFn: listActivities,
     enabled: isAllowed,
   });
 
-  const filteredEvents = useMemo(() => {
-    if (!events) return [];
+  const filteredActivities = useMemo(() => {
+    if (!activities) return [];
     const term = searchTerm.toLowerCase();
-    return events.filter((event) => {
+    return activities.filter((activity) => {
       if (!term) return true;
       return (
-        event.title.toLowerCase().includes(term) ||
-        (event.location?.toLowerCase().includes(term) ?? false) ||
-        (event.description?.toLowerCase().includes(term) ?? false)
+        activity.title.toLowerCase().includes(term) ||
+        (activity.location?.toLowerCase().includes(term) ?? false) ||
+        (activity.description?.toLowerCase().includes(term) ?? false)
       );
     });
-  }, [events, searchTerm]);
+  }, [activities, searchTerm]);
 
   const createMutation = useMutation({
-    mutationFn: async (payload: { form: EventFormState; bannerFile: File | null; galleryFiles: QueuedImage[] }) => {
+    mutationFn: async (payload: { form: ActivityFormState; bannerFile: File | null; galleryFiles: QueuedImage[] }) => {
       const { form, bannerFile, galleryFiles } = payload;
-      const heroUrl = bannerFile ? await uploadEventImage(bannerFile) : form.hero_image_url ?? null;
+      const heroUrl = bannerFile ? await uploadActivityImage(bannerFile) : form.hero_image_url ?? null;
       const galleryUrls = galleryFiles.length
-        ? await Promise.all(galleryFiles.map((item) => uploadEventImage(item.file)))
+        ? await Promise.all(galleryFiles.map((item) => uploadActivityImage(item.file)))
         : [];
 
-      return createEvent(
+      return createActivity(
         {
           ...form,
           hero_image_url: heroUrl,
@@ -140,8 +140,8 @@ const EventsManagement = () => {
       );
     },
     onSuccess: () => {
-      toast({ title: "Event created", description: "Event saved and ready for the site." });
-      queryClient.invalidateQueries({ queryKey: ["events"] });
+      toast({ title: "Activity created", description: "Activity saved and ready for the site." });
+      queryClient.invalidateQueries({ queryKey: ["activities"] });
       setIsCreateOpen(false);
       setCreateForm(emptyForm);
       setCreateBanner(null);
@@ -152,7 +152,7 @@ const EventsManagement = () => {
     },
     onError: (error: unknown) => {
       toast({
-        title: "Failed to create event",
+        title: "Failed to create activity",
         description: error instanceof Error ? error.message : "Unexpected error",
         variant: "destructive",
       });
@@ -160,14 +160,14 @@ const EventsManagement = () => {
   });
 
   const updateMutation = useMutation({
-    mutationFn: async (payload: { id: string; form: EventFormState; bannerFile: File | null; galleryFiles: QueuedImage[] }) => {
+    mutationFn: async (payload: { id: string; form: ActivityFormState; bannerFile: File | null; galleryFiles: QueuedImage[] }) => {
       const { id, form, bannerFile, galleryFiles } = payload;
-      const heroUrl = bannerFile ? await uploadEventImage(bannerFile) : form.hero_image_url ?? null;
+      const heroUrl = bannerFile ? await uploadActivityImage(bannerFile) : form.hero_image_url ?? null;
       const galleryUrls = galleryFiles.length
-        ? await Promise.all(galleryFiles.map((item) => uploadEventImage(item.file)))
+        ? await Promise.all(galleryFiles.map((item) => uploadActivityImage(item.file)))
         : [];
 
-      return updateEvent(
+      return updateActivity(
         id,
         {
           ...form,
@@ -180,10 +180,10 @@ const EventsManagement = () => {
       );
     },
     onSuccess: () => {
-      toast({ title: "Event updated", description: "Changes saved successfully." });
-      queryClient.invalidateQueries({ queryKey: ["events"] });
+      toast({ title: "Activity updated", description: "Changes saved successfully." });
+      queryClient.invalidateQueries({ queryKey: ["activities"] });
       setIsEditOpen(false);
-      setEditingEvent(null);
+      setEditingActivity(null);
       setEditBanner(null);
       setEditGalleryFiles((prev) => {
         revokeQueued(prev);
@@ -200,10 +200,10 @@ const EventsManagement = () => {
   });
 
   const deleteMutation = useMutation({
-    mutationFn: deleteEvent,
+    mutationFn: deleteActivity,
     onSuccess: () => {
-      toast({ title: "Event deleted", description: "Event removed along with its gallery." });
-      queryClient.invalidateQueries({ queryKey: ["events"] });
+      toast({ title: "Activity deleted", description: "Activity removed along with its gallery." });
+      queryClient.invalidateQueries({ queryKey: ["activities"] });
     },
     onError: (error: unknown) => {
       toast({
@@ -215,13 +215,13 @@ const EventsManagement = () => {
   });
 
   const removeGalleryMutation = useMutation({
-    mutationFn: removeEventGalleryImage,
+    mutationFn: removeActivityGalleryImage,
     onSuccess: (_data, imageId) => {
       toast({ title: "Photo removed", description: "Gallery image deleted." });
-      setEditingEvent((prev) =>
+      setEditingActivity((prev) =>
         prev ? { ...prev, gallery: prev.gallery?.filter((img) => img.id !== imageId) ?? [] } : prev
       );
-      queryClient.invalidateQueries({ queryKey: ["events"] });
+      queryClient.invalidateQueries({ queryKey: ["activities"] });
     },
     onError: (error: unknown) => {
       toast({
@@ -266,23 +266,23 @@ const EventsManagement = () => {
     setEditGalleryFiles((prev) => moveQueuedImage(prev, id, direction));
   };
 
-  const startEdit = (event: Event) => {
-    setEditingEvent(event);
+  const startEdit = (activity: Activity) => {
+    setEditingActivity(activity);
     setEditBanner(null);
     setEditGalleryFiles((prev) => {
       revokeQueued(prev);
       return [];
     });
     setEditForm({
-      title: event.title,
-      description: event.description,
-      location: event.location ?? "",
-      starts_at: formatInputDate(event.starts_at),
-      ends_at: formatInputDate(event.ends_at ?? undefined),
-      hero_image_url: event.hero_image_url ?? "",
-      slug: event.slug,
-      is_featured: event.is_featured,
-      is_published: event.is_published,
+      title: activity.title,
+      description: activity.description,
+      location: activity.location ?? "",
+      starts_at: formatInputDate(activity.starts_at),
+      ends_at: formatInputDate(activity.ends_at ?? undefined),
+      hero_image_url: activity.hero_image_url ?? "",
+      slug: activity.slug,
+      is_featured: activity.is_featured,
+      is_published: activity.is_published,
     });
     setIsEditOpen(true);
   };
@@ -294,12 +294,12 @@ const EventsManagement = () => {
 
   const handleUpdateSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingEvent) return;
-    updateMutation.mutate({ id: editingEvent.id, form: editForm, bannerFile: editBanner, galleryFiles: editGalleryFiles });
+    if (!editingActivity) return;
+    updateMutation.mutate({ id: editingActivity.id, form: editForm, bannerFile: editBanner, galleryFiles: editGalleryFiles });
   };
 
   const handleDelete = (id: string) => {
-    if (!confirm("Delete this event and its gallery? This cannot be undone.")) return;
+    if (!confirm("Delete this activity and its gallery? This cannot be undone.")) return;
     deleteMutation.mutate(id);
   };
 
@@ -307,7 +307,7 @@ const EventsManagement = () => {
     return (
       <div className="p-6 bg-card border border-border rounded-lg">
         <h2 className="text-xl font-semibold mb-2">Restricted</h2>
-        <p className="text-muted-foreground text-sm">Only super admins or content managers can manage events.</p>
+        <p className="text-muted-foreground text-sm">Only super admins or content managers can manage activities.</p>
       </div>
     );
   }
@@ -316,19 +316,19 @@ const EventsManagement = () => {
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
-          <h1 className="text-2xl font-bold">Events Management</h1>
-          <p className="text-muted-foreground">Create new event pages, manage highlights, and curate galleries.</p>
+          <h1 className="text-2xl font-bold">Activities Management</h1>
+          <p className="text-muted-foreground">Create new activity pages, manage highlights, and curate galleries.</p>
         </div>
         <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
           <DialogTrigger asChild>
             <Button>
               <Plus className="h-4 w-4 mr-2" />
-              Create Event
+              Create Activity
             </Button>
           </DialogTrigger>
           <DialogContent className="max-w-2xl">
             <DialogHeader>
-              <DialogTitle>Create New Event</DialogTitle>
+              <DialogTitle>Create New Activity</DialogTitle>
             </DialogHeader>
             <form className="space-y-4" onSubmit={handleCreateSubmit}>
               <div className="grid md:grid-cols-2 gap-4">
@@ -345,7 +345,7 @@ const EventsManagement = () => {
                   <Label htmlFor="slug">Slug (optional)</Label>
                   <Input
                     id="slug"
-                    placeholder="event-slug"
+                    placeholder="activity-slug"
                     value={createForm.slug}
                     onChange={(e) => setCreateForm((prev) => ({ ...prev, slug: e.target.value }))}
                   />
@@ -392,7 +392,7 @@ const EventsManagement = () => {
                     accept="image/*"
                     onChange={(e) => setCreateBanner(e.target.files?.[0] ?? null)}
                   />
-                  <p className="text-xs text-muted-foreground">High-quality cover for event page and highlights.</p>
+                  <p className="text-xs text-muted-foreground">High-quality cover for activity page and highlights.</p>
                 </div>
               </div>
 
@@ -409,7 +409,7 @@ const EventsManagement = () => {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="gallery">Event Gallery</Label>
+                <Label htmlFor="gallery">Activity gallery</Label>
                 <Input
                   id="gallery"
                   type="file"
@@ -493,7 +493,7 @@ const EventsManagement = () => {
                 </Button>
                 <Button type="submit" className="flex-1" disabled={createMutation.isPending}>
                   {createMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                  Save Event
+                  Save Activity
                 </Button>
               </div>
             </form>
@@ -505,7 +505,7 @@ const EventsManagement = () => {
         <div className="relative flex-1 max-w-sm">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Search events..."
+            placeholder="Search activities..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="pl-10"
@@ -528,49 +528,49 @@ const EventsManagement = () => {
         </div>
       )}
 
-      {isError && <p className="text-destructive">Failed to load events. Please refresh.</p>}
+      {isError && <p className="text-destructive">Failed to load activities. Please refresh.</p>}
 
-      {!isLoading && filteredEvents.length === 0 && (
-        <p className="text-muted-foreground">No events found. Create one to get started.</p>
+      {!isLoading && filteredActivities.length === 0 && (
+        <p className="text-muted-foreground">No activities found. Create one to get started.</p>
       )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {filteredEvents.map((event) => {
-          const status = getEventStatus(event);
+        {filteredActivities.map((activity) => {
+          const status = getActivityStatus(activity);
           return (
-            <Card key={event.id}>
-              {event.hero_image_url && (
+            <Card key={activity.id}>
+              {activity.hero_image_url && (
                 <div className="aspect-video w-full overflow-hidden rounded-t-lg">
                   <img
-                    src={event.hero_image_url}
-                    alt={event.title}
+                    src={activity.hero_image_url}
+                    alt={activity.title}
                     className="w-full h-full object-cover"
                   />
                 </div>
               )}
               <CardHeader className="pb-2">
                 <div className="flex items-start justify-between gap-2">
-                  <CardTitle className="text-lg">{event.title}</CardTitle>
+                  <CardTitle className="text-lg">{activity.title}</CardTitle>
                   <Badge className={status.className}>{status.label}</Badge>
                 </div>
                 <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
                   <span className="flex items-center gap-1">
                     <Calendar className="h-4 w-4" />
-                    {new Date(event.starts_at).toLocaleDateString()}
+                    {new Date(activity.starts_at).toLocaleDateString()}
                   </span>
-                  {event.location && (
+                  {activity.location && (
                     <span className="flex items-center gap-1">
                       <MapPin className="h-4 w-4" />
-                      {event.location}
+                      {activity.location}
                     </span>
                   )}
-                  {event.is_featured && (
+                  {activity.is_featured && (
                     <span className="flex items-center gap-1 text-amber-600">
                       <Star className="h-4 w-4" />
                       Highlighted
                     </span>
                   )}
-                  {!event.is_published && (
+                  {!activity.is_published && (
                     <span className="flex items-center gap-1 text-muted-foreground">
                       <EyeOff className="h-4 w-4" />
                       Hidden
@@ -579,13 +579,13 @@ const EventsManagement = () => {
                 </div>
               </CardHeader>
               <CardContent className="pt-0">
-                <p className="text-sm text-muted-foreground line-clamp-3 mb-3">{event.description}</p>
+                <p className="text-sm text-muted-foreground line-clamp-3 mb-3">{activity.description}</p>
                 <div className="flex items-center justify-between text-xs text-muted-foreground mb-4">
-                  <span>{event.gallery?.length ?? 0} gallery photos</span>
-                  <span>Starts {new Date(event.starts_at).toLocaleString()}</span>
+                  <span>{activity.gallery?.length ?? 0} gallery photos</span>
+                  <span>Starts {new Date(activity.starts_at).toLocaleString()}</span>
                 </div>
                 <div className="flex gap-2">
-                  <Button variant="outline" size="sm" className="flex-1" onClick={() => startEdit(event)}>
+                  <Button variant="outline" size="sm" className="flex-1" onClick={() => startEdit(activity)}>
                     <Pencil className="h-4 w-4 mr-1" />
                     Edit
                   </Button>
@@ -593,7 +593,7 @@ const EventsManagement = () => {
                     variant="outline"
                     size="sm"
                     className="text-destructive"
-                    onClick={() => handleDelete(event.id)}
+                    onClick={() => handleDelete(activity.id)}
                     disabled={deleteMutation.isPending}
                   >
                     <Trash2 className="h-4 w-4" />
@@ -608,7 +608,7 @@ const EventsManagement = () => {
       <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
         <DialogContent className="max-w-2xl">
           <DialogHeader>
-            <DialogTitle>Edit Event</DialogTitle>
+            <DialogTitle>Edit Activity</DialogTitle>
           </DialogHeader>
           <form className="space-y-4" onSubmit={handleUpdateSubmit}>
             <div className="grid md:grid-cols-2 gap-4">
@@ -688,8 +688,8 @@ const EventsManagement = () => {
             <div className="space-y-2">
               <Label>Existing Gallery</Label>
               <div className="flex flex-wrap gap-2">
-                {editingEvent?.gallery?.length ? (
-                  editingEvent.gallery.map((img) => (
+                {editingActivity?.gallery?.length ? (
+                  editingActivity.gallery.map((img) => (
                     <div key={img.id} className="relative">
                       <img src={img.image_url} alt="Gallery" className="h-16 w-24 object-cover rounded border" />
                       <Button
@@ -801,4 +801,4 @@ const EventsManagement = () => {
   );
 };
 
-export default EventsManagement;
+export default ActivitiesManagement;

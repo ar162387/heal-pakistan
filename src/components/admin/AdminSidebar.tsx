@@ -19,7 +19,7 @@ import { useAuth } from "@/context/AuthContext";
 const menuItems = [
   { title: "Dashboard", icon: LayoutDashboard, path: "/admin", roles: ["super_admin", "content_manager", "member"] },
   { title: "Alumni", icon: GraduationCap, path: "/admin/alumni", roles: ["super_admin", "content_manager"] },
-  { title: "Events", icon: Calendar, path: "/admin/events", roles: ["super_admin", "content_manager"] },
+  { title: "Activities", icon: Calendar, path: "/admin/activities", roles: ["super_admin", "content_manager"] },
   { title: "Publications", icon: FileText, path: "/admin/publications", roles: ["super_admin", "content_manager"] },
   { title: "Team", icon: UserCog, path: "/admin/team", roles: ["super_admin", "content_manager"] },
   { title: "Testimonials", icon: MessageSquareQuote, path: "/admin/testimonials", roles: ["super_admin", "content_manager"] },

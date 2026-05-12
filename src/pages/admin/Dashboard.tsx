@@ -4,7 +4,7 @@ import { GraduationCap, Calendar, FileText, Users, UserPlus, MessageSquareQuote 
 import { useQuery } from "@tanstack/react-query";
 import { fetchRecentActivity } from "@/api/activity";
 import { listAlumni } from "@/api/alumni";
-import { listEvents } from "@/api/events";
+import { listActivities } from "@/api/activities";
 import { listPublications } from "@/api/publications";
 import { listTeamMembers } from "@/api/team";
 import { listTestimonials } from "@/api/testimonials";
@@ -20,9 +20,9 @@ const Dashboard = () => {
     queryFn: () => listAlumni(),
   });
 
-  const { data: events, isLoading: eventsLoading } = useQuery({
-    queryKey: ["dashboard", "events-count"],
-    queryFn: () => listEvents(),
+  const { data: activities, isLoading: activitiesLoading } = useQuery({
+    queryKey: ["dashboard", "activities-count"],
+    queryFn: () => listActivities(),
   });
 
   const { data: publications, isLoading: publicationsLoading } = useQuery({
@@ -55,9 +55,9 @@ const Dashboard = () => {
     [memberships]
   );
 
-  const publishedEvents = useMemo(
-    () => (events ?? []).filter((e) => e.is_published).length,
-    [events]
+  const publishedActivities = useMemo(
+    () => (activities ?? []).filter((a) => a.is_published).length,
+    [activities]
   );
 
   const stats = [
@@ -69,11 +69,11 @@ const Dashboard = () => {
       to: "/admin/alumni",
     },
     {
-      title: "Active Events",
-      value: eventsLoading ? "…" : publishedEvents,
+      title: "Published activities",
+      value: activitiesLoading ? "…" : publishedActivities,
       icon: Calendar,
-      change: eventsLoading ? "" : `${events?.length ?? 0} total`,
-      to: "/admin/events",
+      change: activitiesLoading ? "" : `${activities?.length ?? 0} total`,
+      to: "/admin/activities",
     },
     {
       title: "Publications",
@@ -107,7 +107,7 @@ const Dashboard = () => {
 
   const quickActions = [
     { label: "Add Alumni", icon: GraduationCap, to: "/admin/alumni" },
-    { label: "Create Event", icon: Calendar, to: "/admin/events" },
+    { label: "Create activity", icon: Calendar, to: "/admin/activities" },
     { label: "New Publication", icon: FileText, to: "/admin/publications" },
     { label: "Manage Team", icon: Users, to: "/admin/team" },
   ];

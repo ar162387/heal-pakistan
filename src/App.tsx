@@ -2,13 +2,12 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useParams } from "react-router-dom";
 import ScrollToTop from "./components/ScrollToTop";
 import Index from "./pages/Index";
 import About from "./pages/About";
-import Programs from "./pages/Programs";
-import Events from "./pages/Events";
-import EventDetail from "./pages/EventDetail";
+import Activities from "./pages/Activities";
+import ActivityDetail from "./pages/ActivityDetail";
 import Alumni from "./pages/Alumni";
 import Publications from "./pages/Publications";
 import PublicationDetail from "./pages/PublicationDetail";
@@ -24,7 +23,7 @@ import AdminLayout from "./components/admin/AdminLayout";
 import ProtectedRoute from "./components/admin/ProtectedRoute";
 import Dashboard from "./pages/admin/Dashboard";
 import AlumniManagement from "./pages/admin/AlumniManagement";
-import EventsManagement from "./pages/admin/EventsManagement";
+import ActivitiesManagement from "./pages/admin/ActivitiesManagement";
 import PublicationsManagement from "./pages/admin/PublicationsManagement";
 import TeamManagement from "./pages/admin/TeamManagement";
 import TestimonialsManagement from "./pages/admin/TestimonialsManagement";
@@ -34,6 +33,11 @@ import UsersManagement from "./pages/admin/UsersManagement";
 import Settings from "./pages/admin/Settings";
 import AdminLogin from "./pages/admin/Login";
 import Activity from "./pages/admin/Activity";
+
+const LegacyEventToActivityRedirect = () => {
+  const { slug } = useParams();
+  return <Navigate to={slug ? `/activities/${slug}` : "/activities"} replace />;
+};
 
 const queryClient = new QueryClient();
 
@@ -48,9 +52,11 @@ const App = () => (
           {/* Public routes */}
           <Route path="/" element={<Index />} />
           <Route path="/about" element={<About />} />
-          <Route path="/programs" element={<Programs />} />
-          <Route path="/events" element={<Events />} />
-          <Route path="/events/:eventId" element={<EventDetail />} />
+          <Route path="/programs" element={<Navigate to="/" replace />} />
+          <Route path="/activities" element={<Activities />} />
+          <Route path="/activities/:slug" element={<ActivityDetail />} />
+          <Route path="/events" element={<Navigate to="/activities" replace />} />
+          <Route path="/events/:slug" element={<LegacyEventToActivityRedirect />} />
           <Route path="/alumni" element={<Alumni />} />
           <Route path="/publications" element={<Publications />} />
           <Route path="/publications/:publicationId" element={<PublicationDetail />} />
@@ -59,7 +65,7 @@ const App = () => (
           <Route path="/team" element={<Team />} />
           <Route path="/join" element={<Join />} />
           <Route path="/contact" element={<Contact />} />
-          
+
           {/* Admin auth */}
           <Route path="/admin/login" element={<AdminLogin />} />
 
@@ -74,7 +80,8 @@ const App = () => (
           >
             <Route index element={<Dashboard />} />
             <Route path="alumni" element={<AlumniManagement />} />
-            <Route path="events" element={<EventsManagement />} />
+            <Route path="activities" element={<ActivitiesManagement />} />
+            <Route path="events" element={<Navigate to="/admin/activities" replace />} />
             <Route path="publications" element={<PublicationsManagement />} />
             <Route path="team" element={<TeamManagement />} />
             <Route path="testimonials" element={<TestimonialsManagement />} />
@@ -98,7 +105,7 @@ const App = () => (
             />
             <Route path="settings" element={<Settings />} />
           </Route>
-          
+
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>

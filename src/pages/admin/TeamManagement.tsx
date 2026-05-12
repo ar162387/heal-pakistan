@@ -329,7 +329,7 @@ const TeamManagement = () => {
                   <Label htmlFor="create-designation">Designation (optional)</Label>
                   <Input
                     id="create-designation"
-                    placeholder="e.g., Director of Programs"
+                    placeholder="e.g., Director of Initiatives"
                     value={createForm.designation}
                     onChange={(e) => setCreateForm({ ...createForm, designation: e.target.value })}
                   />
@@ -533,7 +533,7 @@ const TeamManagement = () => {
                 <Label htmlFor="edit-designation">Designation (optional)</Label>
                 <Input
                   id="edit-designation"
-                  placeholder="e.g., Director of Programs"
+                  placeholder="e.g., Director of Initiatives"
                   value={editForm.designation}
                   onChange={(e) => setEditForm({ ...editForm, designation: e.target.value })}
                 />

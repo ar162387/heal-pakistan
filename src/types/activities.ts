@@ -1,15 +1,15 @@
-export type EventStatus = "upcoming" | "past";
+export type ActivityStatus = "upcoming" | "past";
 
-export interface EventGalleryImage {
+export interface ActivityGalleryImage {
   id: string;
-  event_id: string;
+  activity_id: string;
   image_url: string;
   caption?: string | null;
   sort_order: number;
   created_at: string;
 }
 
-export interface Event {
+export interface Activity {
   id: string;
   slug: string;
   title: string;
@@ -23,7 +23,7 @@ export interface Event {
   created_by?: string | null;
   created_at: string;
   updated_at: string;
-  gallery?: EventGalleryImage[];
+  gallery?: ActivityGalleryImage[];
 }
 
-export interface PublicEvent extends Omit<Event, "created_by" | "is_published" | "updated_at"> {}
+export interface PublicActivity extends Omit<Activity, "created_by" | "is_published" | "updated_at"> {}

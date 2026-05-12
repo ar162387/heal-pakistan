@@ -1,9 +1,9 @@
 import { supabase } from "@/lib/supabaseClient";
 import { uploadImageToCloudinary } from "@/lib/cloudinary";
 import { logActivity } from "./activity";
-import { Event, EventGalleryImage, PublicEvent } from "@/types/events";
+import { Activity, ActivityGalleryImage, PublicActivity } from "@/types/activities";
 
-export interface CreateEventInput {
+export interface CreateActivityInput {
   title: string;
   description: string;
   location?: string;
@@ -15,9 +15,9 @@ export interface CreateEventInput {
   slug?: string;
 }
 
-export type UpdateEventInput = Partial<CreateEventInput>;
+export type UpdateActivityInput = Partial<CreateActivityInput>;
 
-export interface PublicEventsFilters {
+export interface PublicActivitiesFilters {
   featuredOnly?: boolean;
   limit?: number;
 }
@@ -32,24 +32,24 @@ const slugify = (value: string) => {
 
   if (base) return base;
   const fallback = Math.random().toString(36).slice(2, 8);
-  return `event-${fallback}`;
+  return `activity-${fallback}`;
 };
 
-export async function uploadEventImage(file: File): Promise<string> {
+export async function uploadActivityImage(file: File): Promise<string> {
   return uploadImageToCloudinary(file);
 }
 
-export async function listEvents(): Promise<Event[]> {
+export async function listActivities(): Promise<Activity[]> {
   const { data, error } = await supabase
-    .from("events")
-    .select("*, gallery:event_gallery_images(*)")
+    .from("activities")
+    .select("*, gallery:activity_gallery_images(*)")
     .order("starts_at", { ascending: false });
 
   if (error) throw error;
-  return (data as Event[]) ?? [];
+  return (data as Activity[]) ?? [];
 }
 
-export async function createEvent(input: CreateEventInput, galleryUrls: string[] = []): Promise<Event> {
+export async function createActivity(input: CreateActivityInput, galleryUrls: string[] = []): Promise<Activity> {
   const {
     data: { session },
     error: sessionError,
@@ -58,7 +58,7 @@ export async function createEvent(input: CreateEventInput, galleryUrls: string[]
   if (sessionError) throw sessionError;
   const userId = session?.user?.id;
   if (!userId) {
-    throw new Error("You must be signed in to create events.");
+    throw new Error("You must be signed in to create activities.");
   }
 
   const payload = {
@@ -70,115 +70,117 @@ export async function createEvent(input: CreateEventInput, galleryUrls: string[]
     updated_at: new Date().toISOString(),
   };
 
-  const { data: created, error } = await supabase.from("events").insert(payload).select().single();
+  const { data: created, error } = await supabase.from("activities").insert(payload).select().single();
   if (error) throw error;
 
   if (galleryUrls.length) {
     const galleryPayload = galleryUrls.map((url, index) => ({
-      event_id: created.id as string,
+      activity_id: created.id as string,
       image_url: url,
       sort_order: index,
     }));
 
-    const { error: galleryError } = await supabase.from("event_gallery_images").insert(galleryPayload);
+    const { error: galleryError } = await supabase.from("activity_gallery_images").insert(galleryPayload);
     if (galleryError) throw galleryError;
   }
 
   await logActivity({
-    action: "created_event",
-    entity: "events",
+    action: "created_activity",
+    entity: "activities",
     entityId: created.id,
     metadata: { title: created.title, starts_at: created.starts_at, location: created.location },
   });
 
-  const { data: fullEvent, error: fetchError } = await supabase
-    .from("events")
-    .select("*, gallery:event_gallery_images(*)")
+  const { data: fullActivity, error: fetchError } = await supabase
+    .from("activities")
+    .select("*, gallery:activity_gallery_images(*)")
     .eq("id", created.id)
     .single();
 
   if (fetchError) throw fetchError;
-  return fullEvent as Event;
+  return fullActivity as Activity;
 }
 
-export async function updateEvent(
+export async function updateActivity(
   id: string,
-  updates: UpdateEventInput,
+  updates: UpdateActivityInput,
   newGalleryUrls: string[] = []
-): Promise<Event> {
+): Promise<Activity> {
   const updatePayload = {
     ...updates,
     slug: updates.slug ? slugify(updates.slug) : updates.slug,
     updated_at: new Date().toISOString(),
   };
 
-  const { data, error } = await supabase.from("events").update(updatePayload).eq("id", id).select().single();
+  const { data, error } = await supabase.from("activities").update(updatePayload).eq("id", id).select().single();
   if (error) throw error;
 
   if (newGalleryUrls.length) {
     const galleryPayload = newGalleryUrls.map((url, index) => ({
-      event_id: id,
+      activity_id: id,
       image_url: url,
       sort_order: index,
     }));
 
-    const { error: galleryError } = await supabase.from("event_gallery_images").insert(galleryPayload);
+    const { error: galleryError } = await supabase.from("activity_gallery_images").insert(galleryPayload);
     if (galleryError) throw galleryError;
   }
 
   await logActivity({
-    action: "updated_event",
-    entity: "events",
+    action: "updated_activity",
+    entity: "activities",
     entityId: id,
     metadata: updates,
   });
 
-  const { data: fullEvent, error: fetchError } = await supabase
-    .from("events")
-    .select("*, gallery:event_gallery_images(*)")
+  const { data: fullActivity, error: fetchError } = await supabase
+    .from("activities")
+    .select("*, gallery:activity_gallery_images(*)")
     .eq("id", id)
     .single();
 
   if (fetchError) throw fetchError;
-  return fullEvent as Event;
+  return fullActivity as Activity;
 }
 
-export async function deleteEvent(id: string): Promise<void> {
-  const { error } = await supabase.from("events").delete().eq("id", id);
+export async function deleteActivity(id: string): Promise<void> {
+  const { error } = await supabase.from("activities").delete().eq("id", id);
   if (error) throw error;
 
   await logActivity({
-    action: "deleted_event",
-    entity: "events",
+    action: "deleted_activity",
+    entity: "activities",
     entityId: id,
   });
 }
 
-export async function addEventGalleryImages(eventId: string, imageUrls: string[]): Promise<EventGalleryImage[]> {
+export async function addActivityGalleryImages(activityId: string, imageUrls: string[]): Promise<ActivityGalleryImage[]> {
   if (!imageUrls.length) return [];
 
   const payload = imageUrls.map((url, index) => ({
-    event_id: eventId,
+    activity_id: activityId,
     image_url: url,
     sort_order: index,
   }));
 
-  const { data, error } = await supabase.from("event_gallery_images").insert(payload).select();
+  const { data, error } = await supabase.from("activity_gallery_images").insert(payload).select();
   if (error) throw error;
-  return (data as EventGalleryImage[]) ?? [];
+  return (data as ActivityGalleryImage[]) ?? [];
 }
 
-export async function removeEventGalleryImage(imageId: string): Promise<void> {
-  const { error } = await supabase.from("event_gallery_images").delete().eq("id", imageId);
+export async function removeActivityGalleryImage(imageId: string): Promise<void> {
+  const { error } = await supabase.from("activity_gallery_images").delete().eq("id", imageId);
   if (error) throw error;
 }
 
-export async function fetchPublicEvents(filters: PublicEventsFilters = {}): Promise<PublicEvent[]> {
+export async function fetchPublicActivities(filters: PublicActivitiesFilters = {}): Promise<PublicActivity[]> {
   const { featuredOnly = false, limit } = filters;
 
   let query = supabase
-    .from("events")
-    .select("id, slug, title, description, location, starts_at, ends_at, hero_image_url, is_featured, created_at, gallery:event_gallery_images(id, image_url, sort_order)")
+    .from("activities")
+    .select(
+      "id, slug, title, description, location, starts_at, ends_at, hero_image_url, is_featured, created_at, gallery:activity_gallery_images(id, image_url, sort_order)"
+    )
     .eq("is_published", true)
     .order("starts_at", { ascending: true });
 
@@ -192,16 +194,16 @@ export async function fetchPublicEvents(filters: PublicEventsFilters = {}): Prom
 
   const { data, error } = await query;
   if (error) throw error;
-  return (data as PublicEvent[]) ?? [];
+  return (data as PublicActivity[]) ?? [];
 }
 
-export async function fetchPublicEvent(identifier: string): Promise<PublicEvent | null> {
+export async function fetchPublicActivity(identifier: string): Promise<PublicActivity | null> {
   const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(identifier);
 
   let query = supabase
-    .from("events")
+    .from("activities")
     .select(
-      "id, slug, title, description, location, starts_at, ends_at, hero_image_url, is_featured, created_at, gallery:event_gallery_images(*)"
+      "id, slug, title, description, location, starts_at, ends_at, hero_image_url, is_featured, created_at, gallery:activity_gallery_images(*)"
     )
     .eq("is_published", true);
 
@@ -214,5 +216,5 @@ export async function fetchPublicEvent(identifier: string): Promise<PublicEvent 
 
   const { data, error } = await query.maybeSingle();
   if (error && error.code !== "PGRST116") throw error;
-  return (data as PublicEvent) ?? null;
+  return (data as PublicActivity) ?? null;
 }

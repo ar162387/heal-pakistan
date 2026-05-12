@@ -272,8 +272,8 @@ const UsersManagement = () => {
               </div>
               <ul className="text-sm text-muted-foreground space-y-1">
                 <li>• Create/edit/publish posts</li>
-                <li>• Manage events and blogs</li>
-                <li>• Update programs content</li>
+                <li>• Manage activities and blogs</li>
+                <li>• Update hero, about, and branding in Settings</li>
                 <li>• No access to core settings</li>
               </ul>
             </div>

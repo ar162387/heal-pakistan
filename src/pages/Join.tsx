@@ -76,7 +76,7 @@ const Join = () => {
                 <UserPlus className="h-7 w-7 text-primary" />
               </div>
               <h3 className="font-semibold text-foreground mb-2">Become a Member</h3>
-              <p className="text-sm text-muted-foreground">Join our community and access exclusive events and opportunities.</p>
+              <p className="text-sm text-muted-foreground">Join our community and access exclusive activities and opportunities.</p>
             </div>
             <div className="bg-card p-6 rounded-lg shadow-md text-center">
               <div className="w-14 h-14 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">

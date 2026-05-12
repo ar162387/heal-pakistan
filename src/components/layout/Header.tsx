@@ -9,17 +9,16 @@ import { useAuth } from "@/context/AuthContext";
 const primaryNavItems = [
   { name: "Home", path: "/" },
   { name: "About", path: "/about" },
-  { name: "Programs", path: "/programs" },
-  { name: "Events", path: "/events" },
-  { name: "Testimonials", path: "/testimonials" },
+  { name: "Activities", path: "/activities" },
+  { name: "Publications", path: "/publications" },
   { name: "Contact", path: "/contact" },
 ];
 
 const secondaryNavItems = [
   { name: "Alumni", path: "/alumni" },
-  { name: "Publications", path: "/publications" },
   { name: "Collaborators", path: "/collaborators" },
   { name: "Team", path: "/team" },
+  { name: "Testimonials", path: "/testimonials" },
 ];
 
 export const Header = () => {
@@ -47,23 +46,23 @@ export const Header = () => {
   return (
     <header className="sticky top-0 z-50 bg-card/95 backdrop-blur-sm border-b border-border">
       <div className="container mx-auto px-4">
-        <div className="flex items-center justify-between h-16 lg:h-20">
+        <div className="flex items-center justify-between h-20 lg:h-24">
           {/* Logo */}
           <Link to="/" className="flex items-center gap-3">
-            <div className="h-12 w-12 lg:h-14 lg:w-14 overflow-hidden rounded-full shrink-0 bg-muted">
+            <div className="h-16 w-16 lg:h-20 lg:w-20 overflow-hidden rounded-full shrink-0 bg-muted border border-border shadow-sm">
               {settings?.logo_url ? (
                 <img src={settings.logo_url} alt={siteName} className="h-full w-full object-cover" />
               ) : (
                 <div className="flex h-full w-full items-center justify-center bg-primary">
-                  <span className="text-primary-foreground font-bold text-lg lg:text-xl">
+                  <span className="text-primary-foreground font-bold text-2xl lg:text-3xl">
                     {siteName?.[0]?.toUpperCase() ?? "H"}
                   </span>
                 </div>
               )}
             </div>
             <div className="hidden sm:block">
-              <h1 className="font-serif font-bold text-foreground text-lg lg:text-xl">{siteName}</h1>
-              <p className="text-xs text-muted-foreground">{slogan}</p>
+              <h1 className="font-serif font-bold text-foreground text-lg lg:text-xl leading-tight">{siteName}</h1>
+              <p className="text-xs text-muted-foreground leading-tight">{slogan}</p>
             </div>
           </Link>
 

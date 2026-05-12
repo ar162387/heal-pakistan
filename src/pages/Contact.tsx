@@ -72,8 +72,8 @@ const Contact = () => {
             <div>
               <h2 className="font-serif text-2xl font-bold text-foreground mb-6">Get in Touch</h2>
               <p className="text-muted-foreground mb-8">
-                Whether you have a question about our programs, want to volunteer, or 
-                interested in partnering with us, feel free to reach out.
+                Whether you have a question about our work, want to volunteer, or interested in partnering with us,
+                feel free to reach out.
               </p>
               <div className="space-y-6">
                 <div className="flex items-start gap-4">
