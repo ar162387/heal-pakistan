@@ -22,57 +22,17 @@ export async function listAdminUsers(): Promise<AdminUser[]> {
 }
 
 export async function createAdminUser(input: CreateAdminUserInput): Promise<AdminUser> {
-  const { email, password, role, name } = input;
-
-  // Preserve the current admin session so signUp doesn't switch us to the new user
-  const {
-    data: { session: currentSession },
-  } = await supabase.auth.getSession();
-
-  const { data: authData, error: authError } = await supabase.auth.signUp({
-    email,
-    password,
-    options: {
-      data: { name },
-    },
+  // Created server-side via an Edge Function using the service role key, so the
+  // caller's own session is never touched (client-side signUp() would otherwise
+  // sign the browser in as the newly created user).
+  const { data, error } = await supabase.functions.invoke("create-admin-user", {
+    body: input,
   });
-
-  if (authError) throw authError;
-  const newUserId = authData.user?.id;
-  if (!newUserId) {
-    throw new Error("Failed to create authentication user");
-  }
-
-  const { data, error } = await supabase
-    .from("admin_users")
-    .insert({
-      user_id: newUserId,
-      name,
-      email,
-      role,
-      status: "active",
-    })
-    .select()
-    .single();
 
   if (error) throw error;
+  if (data?.error) throw new Error(data.error);
 
-  await logActivity({
-    action: "created_user",
-    entity: "admin_users",
-    entityId: newUserId,
-    metadata: { name, email, role },
-  });
-
-  // Restore original admin session if it existed
-  if (currentSession?.access_token && currentSession.refresh_token) {
-    await supabase.auth.setSession({
-      access_token: currentSession.access_token,
-      refresh_token: currentSession.refresh_token,
-    });
-  }
-
-  return data as AdminUser;
+  return data.data as AdminUser;
 }
 
 export async function updateAdminUser(userId: string, updates: UpdateAdminUserInput): Promise<AdminUser> {
