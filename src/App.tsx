@@ -8,6 +8,7 @@ import Index from "./pages/Index";
 import About from "./pages/About";
 import Activities from "./pages/Activities";
 import ActivityDetail from "./pages/ActivityDetail";
+import ChapterDetail from "./pages/ChapterDetail";
 import Alumni from "./pages/Alumni";
 import Publications from "./pages/Publications";
 import PublicationDetail from "./pages/PublicationDetail";
@@ -26,6 +27,7 @@ import AlumniManagement from "./pages/admin/AlumniManagement";
 import ActivitiesManagement from "./pages/admin/ActivitiesManagement";
 import PublicationsManagement from "./pages/admin/PublicationsManagement";
 import TeamManagement from "./pages/admin/TeamManagement";
+import ChaptersManagement from "./pages/admin/ChaptersManagement";
 import TestimonialsManagement from "./pages/admin/TestimonialsManagement";
 import MembershipManagement from "./pages/admin/MembershipManagement";
 import Messages from "./pages/admin/Messages";
@@ -57,6 +59,7 @@ const App = () => (
           <Route path="/activities/:slug" element={<ActivityDetail />} />
           <Route path="/events" element={<Navigate to="/activities" replace />} />
           <Route path="/events/:slug" element={<LegacyEventToActivityRedirect />} />
+          <Route path="/chapters/:slug" element={<ChapterDetail />} />
           <Route path="/alumni" element={<Alumni />} />
           <Route path="/publications" element={<Publications />} />
           <Route path="/publications/:publicationId" element={<PublicationDetail />} />
@@ -84,6 +87,7 @@ const App = () => (
             <Route path="events" element={<Navigate to="/admin/activities" replace />} />
             <Route path="publications" element={<PublicationsManagement />} />
             <Route path="team" element={<TeamManagement />} />
+            <Route path="chapters" element={<ChaptersManagement />} />
             <Route path="testimonials" element={<TestimonialsManagement />} />
             <Route path="messages" element={<Messages />} />
             <Route path="membership" element={<MembershipManagement />} />

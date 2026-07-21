@@ -1,7 +1,10 @@
+import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Layout } from "@/components/layout/Layout";
-import { Heart, Users, GraduationCap, Loader2 } from "lucide-react";
+import { Heart, Users, Building2, Loader2 } from "lucide-react";
 import { fetchPublicTeamMembers } from "@/api/team";
+import { fetchPublicChapters } from "@/api/chapters";
+import { ChapterAvatar } from "@/components/chapters/ChapterAvatar";
 import { PublicTeamMember, TeamRole } from "@/types/team";
 import { useMemo } from "react";
 
@@ -28,16 +31,17 @@ const Team = () => {
     queryFn: fetchPublicTeamMembers,
   });
 
+  const { data: chapters = [], isLoading: isChaptersLoading } = useQuery({
+    queryKey: ["public-chapters"],
+    queryFn: fetchPublicChapters,
+  });
+
   const leadershipMembers = useMemo(() => {
     return teamMembers.filter((m) => m.role === "founder" || m.role === "co-founder");
   }, [teamMembers]);
 
   const cabinetMembers = useMemo(() => {
     return teamMembers.filter((m) => m.role === "cabinet_member");
-  }, [teamMembers]);
-
-  const chapterLeads = useMemo(() => {
-    return teamMembers.filter((m) => m.role === "chapter_lead");
   }, [teamMembers]);
 
   if (isError) {
@@ -153,39 +157,31 @@ const Team = () => {
             </section>
           )}
 
-          {/* Chapter Leads */}
-          {chapterLeads.length > 0 && (
+          {/* Chapters */}
+          {!isChaptersLoading && chapters.length > 0 && (
             <section className="py-16 lg:py-24 bg-background">
               <div className="container mx-auto px-4">
-                <h2 className="font-serif text-3xl font-bold text-foreground text-center mb-4">Chapter Leads</h2>
+                <h2 className="font-serif text-3xl font-bold text-foreground text-center mb-4">Chapters</h2>
                 <p className="text-muted-foreground text-center mb-12 max-w-xl mx-auto">
-                  Our chapter leads represent HEAL Pakistan across different universities, driving local impact and engagement.
+                  Explore HEAL Pakistan's growing network of university chapters driving local impact and engagement.
                 </p>
                 <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-6 max-w-4xl mx-auto">
-                  {chapterLeads.map((member) => (
-                    <div key={member.id} className="bg-card p-6 rounded-lg shadow-md text-center">
-                      <div className="w-24 h-24 rounded-full mx-auto mb-4 overflow-hidden bg-primary/10 flex items-center justify-center">
-                        {member.photo_url ? (
-                          <img
-                            src={member.photo_url}
-                            alt={member.name}
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          <GraduationCap className="h-10 w-10 text-primary" />
-                        )}
-                      </div>
-                      <h3 className="font-semibold text-foreground mb-1">{member.name}</h3>
-                      <p className="text-sm text-muted-foreground mb-1">
-                        {member.designation || getRoleDisplayName(member.role)}
-                      </p>
-                      {member.university && (
-                        <p className="text-xs text-primary font-medium mb-2">{member.university}</p>
-                      )}
-                      {member.description && (
-                        <p className="text-xs text-muted-foreground mt-2 line-clamp-3">{member.description}</p>
-                      )}
-                    </div>
+                  {chapters.map((chapter) => (
+                    <Link
+                      key={chapter.id}
+                      to={`/chapters/${chapter.slug}`}
+                      className="bg-card p-6 rounded-lg shadow-md text-center hover:shadow-lg transition-shadow"
+                    >
+                      <ChapterAvatar
+                        src={chapter.logo_url}
+                        alt={chapter.name}
+                        icon={Building2}
+                        size={96}
+                        shape="square"
+                        className="mx-auto mb-4"
+                      />
+                      <h3 className="font-semibold text-foreground">{chapter.name}</h3>
+                    </Link>
                   ))}
                 </div>
               </div>
@@ -194,9 +190,10 @@ const Team = () => {
 
           {/* Empty State */}
           {!isLoading &&
+            !isChaptersLoading &&
             leadershipMembers.length === 0 &&
             cabinetMembers.length === 0 &&
-            chapterLeads.length === 0 && (
+            chapters.length === 0 && (
               <section className="py-16 lg:py-24 bg-background">
                 <div className="container mx-auto px-4 text-center">
                   <p className="text-muted-foreground">Team information will be available soon.</p>

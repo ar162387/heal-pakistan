@@ -10,6 +10,7 @@ import {
   UserPlus,
   Settings,
   GraduationCap,
+  Building2,
   LogOut,
   History,
 } from "lucide-react";
@@ -22,6 +23,7 @@ const menuItems = [
   { title: "Activities", icon: Calendar, path: "/admin/activities", roles: ["super_admin", "content_manager"] },
   { title: "Publications", icon: FileText, path: "/admin/publications", roles: ["super_admin", "content_manager"] },
   { title: "Team", icon: UserCog, path: "/admin/team", roles: ["super_admin", "content_manager"] },
+  { title: "Chapters", icon: Building2, path: "/admin/chapters", roles: ["super_admin", "content_manager"] },
   { title: "Testimonials", icon: MessageSquareQuote, path: "/admin/testimonials", roles: ["super_admin", "content_manager"] },
   { title: "Messages", icon: MessageCircle, path: "/admin/messages", roles: ["super_admin", "content_manager"] },
   { title: "Membership", icon: UserPlus, path: "/admin/membership", roles: ["super_admin"] },

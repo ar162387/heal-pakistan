@@ -1,3 +1,5 @@
+import { supabase } from "@/lib/supabaseClient";
+
 const cloudName = import.meta.env.VITE_CLOUDINARY_CLOUD_NAME;
 const uploadPreset = import.meta.env.VITE_CLOUDINARY_UPLOAD_PRESET;
 
@@ -38,5 +40,26 @@ export async function uploadImageToCloudinary(file: File): Promise<string> {
 // Supports both images and videos by using Cloudinary's auto resource type.
 export async function uploadMediaToCloudinary(file: File): Promise<string> {
   return uploadToCloudinary(`https://api.cloudinary.com/v1_1/${cloudName}/auto/upload`, file);
+}
+
+// Cloudinary URLs look like `.../upload/v<version>/<public_id>.<ext>` (optionally with
+// folder segments before the public_id, and without the version segment in some cases).
+function extractCloudinaryPublicId(url: string): string | null {
+  const match = url.match(/\/upload\/(?:v\d+\/)?(.+?)(?:\.[a-zA-Z0-9]+)?$/);
+  return match?.[1] ?? null;
+}
+
+// Deleting requires the Cloudinary API secret, so the actual destroy call happens
+// server-side in the `cloudinary-delete` edge function — this just extracts the
+// public_id and invokes it.
+export async function deleteFromCloudinary(url: string): Promise<void> {
+  const publicId = extractCloudinaryPublicId(url);
+  if (!publicId) return;
+
+  const { error } = await supabase.functions.invoke("cloudinary-delete", {
+    body: { publicId },
+  });
+
+  if (error) throw error;
 }
 

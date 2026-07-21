@@ -201,4 +201,50 @@ All colors MUST be HSL.
       animation: none;
     }
   }
+
+  /* Auto-scroll animation from left to right (opposite of scroll-left) */
+  @keyframes scroll-right {
+    0% {
+      transform: translateX(-50%);
+    }
+    100% {
+      transform: translateX(0);
+    }
+  }
+
+  .animate-scroll-right {
+    animation: scroll-right 34s linear infinite;
+    will-change: transform;
+  }
+
+  .animate-scroll-right:hover {
+    animation-play-state: paused;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .animate-scroll-right {
+      animation: none;
+    }
+  }
+
+  /* A short bright segment that travels along a card's border outline itself (not a
+     radial sweep from the center) — drawn as an SVG rect stroke with a short dash and
+     a large gap, animated via stroke-dashoffset so the dash slides around the exact
+     perimeter at constant speed. `pathLength="100"` on the rect (set in JSX) normalizes
+     the dash/offset units to percent-of-perimeter regardless of the card's actual size. */
+  @keyframes border-trace {
+    to {
+      stroke-dashoffset: -100;
+    }
+  }
+
+  .animate-border-trace {
+    animation: border-trace 3.5s linear infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .animate-border-trace {
+      animation: none;
+    }
+  }
 }
