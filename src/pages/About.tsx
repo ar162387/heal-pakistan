@@ -1,9 +1,16 @@
+import { useQuery } from "@tanstack/react-query";
+import { fetchPublicTeamMembers } from "@/api/team";
 import { Layout } from "@/components/layout/Layout";
 import { Heart, Target, Eye } from "lucide-react";
 import { useSiteSettings } from "@/hooks/use-site-settings";
 
 const About = () => {
   const { data: settings } = useSiteSettings();
+  const { data: founders = [], isLoading, isError } = useQuery({
+    queryKey: ["public-team-members"],
+    queryFn: fetchPublicTeamMembers,
+    select: (members) => members.filter(({ role }) => role === "founder" || role === "co-founder"),
+  });
 
   const missionText =
     settings?.about_mission ||
@@ -84,28 +91,33 @@ const About = () => {
           <h2 className="font-serif text-3xl md:text-4xl font-bold text-foreground text-center mb-12">
             Our Founders
           </h2>
-          <div className="grid md:grid-cols-2 gap-8 max-w-3xl mx-auto">
-            <div className="bg-card p-8 rounded-lg shadow-md text-center">
-              <div className="w-24 h-24 bg-primary/20 rounded-full flex items-center justify-center mx-auto mb-4">
-                <Heart className="h-10 w-10 text-primary" />
-              </div>
-              <h3 className="font-semibold text-xl text-foreground mb-1">Habib ur Rehman</h3>
-              <p className="text-primary font-medium mb-3">Founder</p>
-              <p className="text-sm text-muted-foreground">
-                Visionary leader dedicated to empowering Pakistani youth through education and humanitarian work.
-              </p>
+          {isLoading && <p role="status" className="text-center text-muted-foreground">Loading founders…</p>}
+          {isError && founders.length === 0 && (
+            <p role="status" className="text-center text-muted-foreground">Unable to load founders. Please try again later.</p>
+          )}
+          {!isLoading && !isError && founders.length === 0 && (
+            <p className="text-center text-muted-foreground">Founder information will be available soon.</p>
+          )}
+          {founders.length > 0 && (
+            <div className="grid gap-8 max-w-3xl mx-auto md:grid-cols-2">
+              {founders.map((member) => (
+                <div key={member.id} className="bg-card p-8 rounded-lg shadow-md text-center">
+                  <div className="w-24 h-24 bg-primary/20 rounded-full overflow-hidden flex items-center justify-center mx-auto mb-4">
+                    {member.photo_url ? (
+                      <img src={member.photo_url} alt="" className="w-full h-full object-cover" />
+                    ) : (
+                      <Heart aria-hidden="true" className="h-10 w-10 text-primary" />
+                    )}
+                  </div>
+                  <h3 className="font-semibold text-xl text-foreground mb-1">{member.name}</h3>
+                  <p className="text-primary font-medium mb-3">
+                    {member.designation || (member.role === "founder" ? "Founder" : "Co-Founder")}
+                  </p>
+                  {member.description && <p className="text-sm text-muted-foreground">{member.description}</p>}
+                </div>
+              ))}
             </div>
-            <div className="bg-card p-8 rounded-lg shadow-md text-center">
-              <div className="w-24 h-24 bg-primary/20 rounded-full flex items-center justify-center mx-auto mb-4">
-                <Heart className="h-10 w-10 text-primary" />
-              </div>
-              <h3 className="font-semibold text-xl text-foreground mb-1">Vaneeza Khan</h3>
-              <p className="text-primary font-medium mb-3">Co-Founder</p>
-              <p className="text-sm text-muted-foreground">
-                Passionate advocate for youth development and community empowerment across Pakistan.
-              </p>
-            </div>
-          </div>
+          )}
         </div>
       </section>
     </Layout>

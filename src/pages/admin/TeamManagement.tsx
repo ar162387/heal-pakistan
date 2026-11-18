@@ -100,6 +100,7 @@ const TeamManagement = () => {
     onSuccess: () => {
       toast({ title: "Team member added", description: "Member created successfully." });
       queryClient.invalidateQueries({ queryKey: ["team-members"] });
+      queryClient.invalidateQueries({ queryKey: ["public-team-members"] });
       setIsCreateOpen(false);
       setCreateForm(emptyForm);
       setCreatePhoto(null);
@@ -120,9 +121,9 @@ const TeamManagement = () => {
       return updateTeamMember(id, {
         name: form.name,
         role: form.role,
-        designation: form.designation || undefined,
+        designation: form.designation || null,
         university: form.university || undefined,
-        description: form.description || undefined,
+        description: form.description || null,
         photo_url: photoUrl,
         is_published: form.is_published,
       });
@@ -130,6 +131,7 @@ const TeamManagement = () => {
     onSuccess: () => {
       toast({ title: "Member updated", description: "Changes saved successfully." });
       queryClient.invalidateQueries({ queryKey: ["team-members"] });
+      queryClient.invalidateQueries({ queryKey: ["public-team-members"] });
       setIsEditOpen(false);
       setEditingMember(null);
       setEditForm(emptyForm);
@@ -149,6 +151,7 @@ const TeamManagement = () => {
     onSuccess: () => {
       toast({ title: "Member deleted", description: "Team member removed successfully." });
       queryClient.invalidateQueries({ queryKey: ["team-members"] });
+      queryClient.invalidateQueries({ queryKey: ["public-team-members"] });
     },
     onError: (error: unknown) => {
       toast({

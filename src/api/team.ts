@@ -18,7 +18,10 @@ export interface CreateTeamMemberInput {
   is_published?: boolean;
 }
 
-export type UpdateTeamMemberInput = Partial<CreateTeamMemberInput>;
+export type UpdateTeamMemberInput = Partial<Omit<CreateTeamMemberInput, "designation" | "description">> & {
+  designation?: string | null;
+  description?: string | null;
+};
 
 export async function uploadTeamPhoto(file: File): Promise<string> {
   return uploadImageToCloudinary(file);
