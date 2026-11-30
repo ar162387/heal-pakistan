@@ -9,6 +9,17 @@ export default defineConfig(({ mode }) => ({
     port: 8080,
   },
   plugins: [react()].filter(Boolean),
+  build: {
+    rollupOptions: {
+      input: {
+        main: path.resolve(__dirname, "index.html"),
+        v2: path.resolve(__dirname, "v2/index.html"),
+        v2About: path.resolve(__dirname, "v2/about/index.html"),
+        v2Alumni: path.resolve(__dirname, "v2/alumni/index.html"),
+        v2Team: path.resolve(__dirname, "v2/team/index.html"),
+      },
+    },
+  },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),

@@ -1,6 +1,14 @@
 {
   "rewrites": [
     {
+      "source": "/v2",
+      "destination": "/v2/index.html"
+    },
+    {
+      "source": "/v2/:page(about|alumni|team)",
+      "destination": "/v2/:page/index.html"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
