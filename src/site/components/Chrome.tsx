@@ -230,7 +230,7 @@ export function SiteHeader({
           </a>
         </nav>
       </div>
-      <Announcement />
+      <Announcement settings={settings} />
     </>
   );
 }

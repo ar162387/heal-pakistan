@@ -1,6 +1,10 @@
 export interface SiteSettings {
   id: string;
   site_name: string;
+  announcement_enabled?: boolean;
+  announcement_message?: string;
+  announcement_label?: string;
+  announcement_url?: string;
   slogan?: string | null;
   logo_url?: string | null;
   hero_title?: string | null;
