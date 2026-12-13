@@ -1,4 +1,4 @@
-export type MembershipType = "member" | "volunteer" | "donor";
+export type MembershipType = "member" | "volunteer" | "donor" | "chapter";
 
 export type MembershipStatus = "pending" | "approved" | "rejected";
 
@@ -8,6 +8,7 @@ export interface MembershipApplication {
   email: string;
   phone: string;
   city: string;
+  department?: string;
   organization?: string | null;
   join_as: MembershipType;
   motivation?: string | null;

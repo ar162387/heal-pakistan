@@ -12,6 +12,7 @@ import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/components/ui/use-toast";
 import { useAuth } from "@/context/AuthContext";
+import { batchKey } from "@/types/internships";
 import { AlumniProfile } from "@/types/alumni";
 import { createAlumni, deleteAlumni, listAlumni, updateAlumni, uploadAlumniPhoto } from "@/api/alumni";
 import { Plus, Search, Pencil, Trash2, Upload, Mail, Phone, EyeOff, Check, Loader2 } from "lucide-react";
@@ -39,18 +40,18 @@ const emptyForm: AlumniFormState = {
 
 const allowedRoles = ["super_admin", "content_manager"] as const;
 
-const AlumniManagement = () => {
+const AlumniManagement = ({initialBatch, rosterLabels}:{initialBatch:string;rosterLabels:string[]}) => {
   const { role } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
   const [searchTerm, setSearchTerm] = useState("");
-  const [batchFilter, setBatchFilter] = useState<string | null>(null);
+  const [batchFilter, setBatchFilter] = useState<string | null>(initialBatch||null);
   const [universityFilter, setUniversityFilter] = useState<string | null>(null);
 
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
-  const [createForm, setCreateForm] = useState<AlumniFormState>(emptyForm);
+  const [createForm, setCreateForm] = useState<AlumniFormState>({...emptyForm,batch:initialBatch});
   const [editForm, setEditForm] = useState<AlumniFormState>(emptyForm);
   const [createPhoto, setCreatePhoto] = useState<File | null>(null);
   const [editPhoto, setEditPhoto] = useState<File | null>(null);
@@ -58,33 +59,25 @@ const AlumniManagement = () => {
 
   const isAllowed = role ? allowedRoles.includes(role as typeof allowedRoles[number]) : false;
 
-  const { data: alumni, isLoading, isError } = useQuery({
-    queryKey: ["alumni", searchTerm, batchFilter, universityFilter],
-    queryFn: () =>
-      listAlumni({
-        search: searchTerm || undefined,
-        batch: batchFilter || undefined,
-        university: universityFilter || undefined,
-      }),
-    enabled: isAllowed,
+  const { data: allProfiles, isLoading, isError } = useQuery({
+    queryKey:["alumni","internship-roster"],queryFn:()=>listAlumni(),enabled:isAllowed
   });
+  const term=searchTerm.trim().toLowerCase()
+  const alumni=allProfiles?.filter(person=>
+    (!batchFilter||batchKey(person.batch)===batchKey(batchFilter))&&
+    (!universityFilter||person.university===universityFilter)&&
+    [person.full_name,person.university,person.batch].join(" ").toLowerCase().includes(term)
+  )
 
   const universities = useMemo(() => {
     const values = new Set<string>();
-    alumni?.forEach((item) => {
+    allProfiles?.forEach((item) => {
       if (item.university) values.add(item.university);
     });
     return Array.from(values);
-  }, [alumni]);
+  }, [allProfiles]);
 
-  const batches = useMemo(() => {
-    const values = new Set<string>();
-    alumni?.forEach((item) => {
-      if (item.batch) values.add(item.batch);
-    });
-    return Array.from(values);
-  }, [alumni]);
-
+  const batches = rosterLabels;
   const createMutation = useMutation({
     mutationFn: async (payload: { form: AlumniFormState; photoFile: File | null }) => {
       const { form, photoFile } = payload;
@@ -95,7 +88,7 @@ const AlumniManagement = () => {
       toast({ title: "Alumni added", description: "Profile created successfully." });
       queryClient.invalidateQueries({ queryKey: ["alumni"] });
       setIsCreateOpen(false);
-      setCreateForm(emptyForm);
+      setCreateForm({...emptyForm,batch:batchFilter||""});
       setCreatePhoto(null);
     },
     onError: (error: unknown) => {
@@ -188,19 +181,23 @@ const AlumniManagement = () => {
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
-          <h1 className="text-2xl font-bold">Alumni Management</h1>
-          <p className="text-muted-foreground">Upload photos, tag batches, and manage contact details.</p>
+          <h1 className="text-2xl font-bold">Interns and alumni</h1>
+          <p className="text-muted-foreground">Assign profiles to batches and manage public visibility.</p>
         </div>
-        <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+        <datalist id="internship-rosters">{rosterLabels.map(label=><option value={label} key={label}/>)}</datalist>
+        <Dialog open={isCreateOpen} onOpenChange={open=>{
+          if(open)setCreateForm(form=>({...form,batch:batchFilter||form.batch}))
+          setIsCreateOpen(open)
+        }}>
           <DialogTrigger asChild>
             <Button>
               <Plus className="h-4 w-4 mr-2" />
-              Add Alumni
+              Add person
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-w-xl">
+          <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle>Add New Alumni</DialogTitle>
+              <DialogTitle>Add person</DialogTitle>
             </DialogHeader>
             <form className="space-y-4" onSubmit={handleCreateSubmit}>
               <div className="flex items-center gap-4">
@@ -246,7 +243,7 @@ const AlumniManagement = () => {
                 <div className="space-y-2">
                   <Label htmlFor="batch">Internship Batch</Label>
                   <Input
-                    id="batch"
+                    id="batch" list="internship-rosters"
                     placeholder="e.g., Summer 2024"
                     value={createForm.batch}
                     onChange={(e) => setCreateForm({ ...createForm, batch: e.target.value })}
@@ -307,7 +304,7 @@ const AlumniManagement = () => {
                       Saving...
                     </>
                   ) : (
-                    "Save Alumni"
+                    "Save profile"
                   )}
                 </Button>
               </div>
@@ -456,9 +453,9 @@ const AlumniManagement = () => {
       </Card>
 
       <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>
-        <DialogContent className="max-w-xl">
+        <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Edit Alumni</DialogTitle>
+            <DialogTitle>Edit profile</DialogTitle>
           </DialogHeader>
           <form className="space-y-4" onSubmit={handleUpdateSubmit}>
             <div className="flex items-center gap-4">
@@ -504,7 +501,7 @@ const AlumniManagement = () => {
               <div className="space-y-2">
                 <Label htmlFor="edit_batch">Internship Batch</Label>
                 <Input
-                  id="edit_batch"
+                  id="edit_batch" list="internship-rosters"
                   value={editForm.batch}
                   onChange={(e) => setEditForm({ ...editForm, batch: e.target.value })}
                   required

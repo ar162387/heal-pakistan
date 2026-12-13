@@ -1,17 +1,8 @@
 {
+  "functions": { "api/page.js": { "includeFiles": "dist/site.html" } },
   "rewrites": [
-    {
-      "source": "/v2",
-      "destination": "/v2/index.html"
-    },
-    {
-      "source": "/v2/:page(about|alumni|team)",
-      "destination": "/v2/:page/index.html"
-    },
-    {
-      "source": "/(.*)",
-      "destination": "/index.html"
-    }
+    { "source": "/admin", "destination": "/admin.html" },
+    { "source": "/admin/:path(.*)", "destination": "/admin.html" },
+    { "source": "/:route(.*)", "destination": "/api/page?route=:route" }
   ]
 }
-

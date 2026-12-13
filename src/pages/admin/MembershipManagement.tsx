@@ -14,7 +14,7 @@ import { MembershipApplication, MembershipStatus, MembershipType } from "@/types
 import { listMembershipApplications, updateMembershipStatus } from "@/api/membership";
 
 const statusOptions: (MembershipStatus | "all")[] = ["all", "pending", "approved", "rejected"];
-const typeOptions: (MembershipType | "all")[] = ["all", "member", "volunteer", "donor"];
+const typeOptions: (MembershipType | "all")[] = ["all", "member", "volunteer", "donor", "chapter"];
 
 const MembershipManagement = () => {
   const { role } = useAuth();
@@ -40,7 +40,7 @@ const MembershipManagement = () => {
       if (statusFilter !== "all" && app.status !== statusFilter) return false;
       if (typeFilter !== "all" && app.join_as !== typeFilter) return false;
       if (!term) return true;
-      return [app.full_name, app.email, app.phone, app.city, app.organization, app.motivation]
+      return [app.full_name, app.email, app.phone, app.city, app.organization, app.department, app.motivation]
         .filter(Boolean)
         .some((value) => (value ?? "").toLowerCase().includes(term));
     });
@@ -112,8 +112,8 @@ const MembershipManagement = () => {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Membership Applications</h1>
-          <p className="text-muted-foreground">Review and manage membership & volunteer applications</p>
+          <h1 className="text-2xl font-bold">Applications</h1>
+          <p className="text-muted-foreground">Review and manage membership, volunteer, donor and university chapter applications</p>
         </div>
         <Button variant="outline">
           <Download className="h-4 w-4 mr-2" />
@@ -296,7 +296,7 @@ const MembershipManagement = () => {
                                   <p className="font-medium">{selectedApplication.status}</p>
                                 </div>
                                 <div>
-                                  <p className="text-sm text-muted-foreground">Organization</p>
+                                  <p className="text-sm text-muted-foreground">{selectedApplication.join_as === "chapter" ? "University" : "Organization"}</p>
                                   <p className="font-medium">{selectedApplication.organization || "—"}</p>
                                 </div>
                                 <div>
@@ -304,6 +304,7 @@ const MembershipManagement = () => {
                                   <p className="font-medium">{formatDate(selectedApplication.created_at)}</p>
                                 </div>
                               </div>
+                              {selectedApplication.department && <p>Department · {selectedApplication.department}</p>}
                               {selectedApplication.motivation && (
                                 <div>
                                   <p className="text-sm text-muted-foreground mb-1">Motivation</p>

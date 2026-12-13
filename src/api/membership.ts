@@ -7,6 +7,7 @@ export interface CreateMembershipInput {
   email: string;
   phone: string;
   city: string;
+  department?: string;
   organization?: string;
   join_as: MembershipType;
   motivation?: string;
@@ -32,7 +33,7 @@ export async function createMembershipApplication(input: CreateMembershipInput):
     updated_at: new Date().toISOString(),
   };
 
-  const { error } = await supabase.from("membership_applications").insert(payload, { returning: "minimal" });
+  const { error } = await supabase.from("membership_applications").insert(payload);
   if (error) throw error;
 }
 

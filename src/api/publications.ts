@@ -1,7 +1,7 @@
 import { supabase } from "@/lib/supabaseClient";
 import { uploadImageToCloudinary } from "@/lib/cloudinary";
 import { logActivity } from "./activity";
-import { Publication, PublicPublication, PublicationStatus, PublicationType } from "@/types/publications";
+import { Author, Publication, PublicPublication, PublicationStatus, PublicationType } from "@/types/publications";
 
 export interface PublicationsFilters {
   search?: string;
@@ -20,6 +20,8 @@ export interface PublicPublicationsFilters {
 }
 
 export interface CreatePublicationInput {
+  author_id?: string | null;
+  format?: Publication["format"];
   title: string;
   author: string;
   published_on: string;
@@ -249,4 +251,30 @@ export async function fetchPublicPublication(id: string): Promise<PublicPublicat
 
   if (error && error.code !== "PGRST116") throw error;
   return (data as PublicPublication) ?? null;
+}
+
+export async function listAuthors(){
+ const {data,error}=await supabase.from("publication_authors").select("*").order("name")
+ if(error)throw error
+ return data as Author[]
+}
+export async function createAuthor(name:string,bio:string,file:File){
+ const photo_url=await uploadImageToCloudinary(file)
+ const {data,error}=await supabase.from("publication_authors").insert({name,bio,photo_url}).select().single()
+ if(error)throw error
+ return data as Author
+}
+
+export async function readLibrary(){
+ const items:PublicPublication[]=[]
+ const size=100
+ for(;;){
+ const {data,error}=await supabase.from("publications")
+ .select("id,slug,title,author,author_id,profile:publication_authors(*),published_on,type,format,category,content,cover_image_url,external_url,created_at")
+ .eq("is_published",true).eq("status","published").order("published_on",{ascending:false}).order("created_at",{ascending:false}).order("id")
+ .range(items.length,items.length+size-1)
+ if(error)throw error
+ items.push(...(data as unknown as PublicPublication[]))
+ if(data.length<size)return items
+ }
 }

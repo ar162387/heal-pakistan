@@ -1,3 +1,5 @@
+import {AuthorField} from "./AuthorField";
+import {publicationFormat, type PublicationFormat} from "@/types/publications";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -36,6 +38,8 @@ import ReactQuill from "react-quill";
 import "react-quill/dist/quill.snow.css";
 
 type PublicationForm = {
+  author_id?: string|null;
+  format: PublicationFormat;
   title: string;
   author: string;
   published_on: string;
@@ -50,6 +54,7 @@ type PublicationForm = {
 const emptyForm: PublicationForm = {
   title: "",
   author: "",
+  format:"opinion",
   published_on: "",
   type: "article",
   status: "draft",
@@ -324,6 +329,7 @@ const PublicationsManagement = () => {
     setEditForm({
       title: pub.title,
       author: pub.author,
+      author_id:pub.author_id,format:publicationFormat(pub),
       published_on: pub.published_on,
       type: pub.type,
       category: pub.category || "General",
@@ -337,12 +343,14 @@ const PublicationsManagement = () => {
 
   const handleCreateSubmit = (status: PublicationStatus) => (e: React.FormEvent) => {
     e.preventDefault();
+    if(!createForm.author.trim() || !createForm.title.trim()) return toast({title:"Enter a title and author or save a profile first",variant:"destructive"});
     createMutation.mutate({ form: createForm, status });
   };
 
   const handleUpdateSubmit = (status: PublicationStatus) => (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingPublication) return;
+    if(!editForm.author.trim() || !editForm.title.trim()) return toast({title:"Enter a title and author or save a profile first",variant:"destructive"});
     updateMutation.mutate({ id: editingPublication.id, form: editForm, status });
   };
 
@@ -427,8 +435,8 @@ const PublicationsManagement = () => {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Publications & Blog</h1>
-          <p className="text-muted-foreground">Manage articles and external media with rich content.</p>
+          <h1 className="text-2xl font-bold">Publications</h1>
+          <p className="text-muted-foreground">Manage articles, reports and other publications.</p>
         </div>
         <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
           <DialogTrigger asChild>
@@ -447,7 +455,7 @@ const PublicationsManagement = () => {
                 <Label htmlFor="type">Type</Label>
                 <Select
                   value={createForm.type}
-                  onValueChange={(value) => setCreateForm((prev) => ({ ...prev, type: value as PublicationType }))}
+                  onValueChange={(value) => setCreateForm((prev) => ({ ...prev, type: value as PublicationType, format:prev.format==="reports"?"reports":value==="media"?"other":"opinion" }))}
                 >
                   <SelectTrigger id="type">
                     <SelectValue placeholder="Select a type" />
@@ -470,13 +478,14 @@ const PublicationsManagement = () => {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="author">Author</Label>
-                  <Input
-                    id="author"
-                    value={createForm.author}
-                    onChange={(e) => setCreateForm((prev) => ({ ...prev, author: e.target.value }))}
-                    required
-                  />
+                  <Label htmlFor="create-format">Publication format</Label>
+                  <select id="create-format" className="block w-full border rounded-md p-2 bg-background"
+                    value={createForm.format}
+                    onChange={e => setCreateForm(prev => ({ ...prev, format: e.target.value as PublicationFormat }))}>
+                    <option value="opinion">Opinion article</option>
+                    <option value="reports">Report</option>
+                    <option value="other">Other publication</option>
+                  </select>
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="category">Category</Label>
@@ -489,6 +498,10 @@ const PublicationsManagement = () => {
                   />
                 </div>
                 </div>
+
+              <AuthorField value={createForm}
+                onChange={(author, author_id) => setCreateForm(prev => ({ ...prev, author, author_id }))}
+              />
 
               <div className="grid md:grid-cols-2 gap-4">
                 <div className="space-y-2">
@@ -721,14 +734,15 @@ const PublicationsManagement = () => {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="edit-author">Author</Label>
-                <Input
-                  id="edit-author"
-                  value={editForm.author}
-                  onChange={(e) => setEditForm((prev) => ({ ...prev, author: e.target.value }))}
-                  required
-                />
-              </div>
+                <Label htmlFor="edit-format">Publication format</Label>
+                  <select id="edit-format" className="block w-full border rounded-md p-2 bg-background"
+                    value={editForm.format}
+                    onChange={e => setEditForm(prev => ({ ...prev, format: e.target.value as PublicationFormat }))}>
+                    <option value="opinion">Opinion article</option>
+                    <option value="reports">Report</option>
+                    <option value="other">Other publication</option>
+                  </select>
+                </div>
               <div className="space-y-2">
                 <Label htmlFor="edit-category">Category</Label>
                 <Input
@@ -741,7 +755,11 @@ const PublicationsManagement = () => {
               </div>
             </div>
 
-            <div className="grid md:grid-cols-2 gap-4">
+            <AuthorField value={editForm}
+                onChange={(author, author_id) => setEditForm(prev => ({ ...prev, author, author_id }))}
+              />
+
+              <div className="grid md:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label htmlFor="edit-date">Publication Date</Label>
                 <Input

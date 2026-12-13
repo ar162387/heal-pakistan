@@ -1,7 +1,13 @@
 export type PublicationType = "article" | "media";
 export type PublicationStatus = "draft" | "published";
 
+export type Author = { slug?: string; id: string; name: string; bio: string; photo_url: string };
+export type PublicationFormat = "opinion" | "reports" | "other";
 export interface Publication {
+  slug?: string;
+  author_id?: string | null;
+  profile?: Author | null;
+  format?: PublicationFormat | null;
   id: string;
   title: string;
   author: string;
@@ -18,5 +24,14 @@ export interface Publication {
   updated_at: string;
 }
 
-export interface PublicPublication
-  extends Omit<Publication, "created_by" | "status" | "is_published" | "updated_at"> {}
+export interface PublicPublication extends Omit<
+  Publication,
+  "created_by" | "status" | "is_published" | "updated_at"
+> {}
+
+export function publicationFormat(item: Pick<Publication, "format" | "category" | "type">): PublicationFormat {
+  return (
+    item.format ??
+    (/\breports?\b/i.test(item.category) ? "reports" : item.type === "article" ? "opinion" : "other")
+  );
+}

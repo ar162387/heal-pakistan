@@ -4,6 +4,7 @@ import {
   Users,
   Calendar,
   FileText,
+  Images,
   UserCog,
   MessageSquareQuote,
   MessageCircle,
@@ -19,14 +20,15 @@ import { useAuth } from "@/context/AuthContext";
 
 const menuItems = [
   { title: "Dashboard", icon: LayoutDashboard, path: "/admin", roles: ["super_admin", "content_manager", "member"] },
-  { title: "Alumni", icon: GraduationCap, path: "/admin/alumni", roles: ["super_admin", "content_manager"] },
+  { title: "Internships", icon: GraduationCap, path: "/admin/alumni", roles: ["super_admin", "content_manager"] },
   { title: "Activities", icon: Calendar, path: "/admin/activities", roles: ["super_admin", "content_manager"] },
+  { title: "Gallery", icon: Images, path: "/admin/gallery", roles: ["super_admin", "content_manager"] },
   { title: "Publications", icon: FileText, path: "/admin/publications", roles: ["super_admin", "content_manager"] },
   { title: "Team", icon: UserCog, path: "/admin/team", roles: ["super_admin", "content_manager"] },
   { title: "Chapters", icon: Building2, path: "/admin/chapters", roles: ["super_admin", "content_manager"] },
   { title: "Testimonials", icon: MessageSquareQuote, path: "/admin/testimonials", roles: ["super_admin", "content_manager"] },
   { title: "Messages", icon: MessageCircle, path: "/admin/messages", roles: ["super_admin", "content_manager"] },
-  { title: "Membership", icon: UserPlus, path: "/admin/membership", roles: ["super_admin"] },
+  { title: "Applications", icon: UserPlus, path: "/admin/membership", roles: ["super_admin"] },
   { title: "Users", icon: Users, path: "/admin/users", roles: ["super_admin"] },
   { title: "Activity", icon: History, path: "/admin/activity", roles: ["super_admin"] },
   { title: "Settings", icon: Settings, path: "/admin/settings", roles: ["super_admin"] },
@@ -48,7 +50,7 @@ const AdminSidebar = ({ userRole, onLogout }: AdminSidebarProps) => {
         <p className="text-sm text-muted-foreground">Admin Panel</p>
       </div>
 
-      <nav className="flex-1 p-4">
+      <nav className="flex-1 overflow-y-auto p-4">
         <ul className="space-y-1">
           {filteredItems.map((item) => (
             <li key={item.path}>

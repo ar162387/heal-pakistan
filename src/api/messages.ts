@@ -24,7 +24,7 @@ export async function createMessage(input: CreateMessageInput): Promise<void> {
     created_at: new Date().toISOString(),
   };
 
-  const { error } = await supabase.from("contact_messages").insert(payload, { returning: "minimal" });
+  const { error } = await supabase.from("contact_messages").insert(payload);
   if (error) throw error;
 }
 
