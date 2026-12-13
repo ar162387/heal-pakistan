@@ -1,4 +1,18 @@
-import { Outlet, useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import {
+  CommandDialog,
+  CommandGroup,
+  CommandEmpty,
+  CommandInput,
+  CommandList,
+  CommandItem,
+} from "@/components/ui/command";
+import { useQueryClient } from "@tanstack/react-query";
+import { Menu, Search, ArrowUpRight } from "lucide-react";
+import { useLocation, Navigate, Outlet, useNavigate } from "react-router-dom";
+import { navigation } from "./navigation";
+
 import AdminSidebar from "./AdminSidebar";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -8,8 +22,30 @@ const AdminLayout = () => {
   const navigate = useNavigate();
   const userRole = role ?? "member";
 
+  const client = useQueryClient();
+  const [open, setOpen] = useState(false),
+    [search, setSearch] = useState(false);
+  const { pathname } = useLocation();
+  const groups = navigation(userRole);
+  const current = groups.flatMap((g) => g.items).find((i) => i.path === pathname.replace(/\/$/, ""));
+  useEffect(() => {
+    document.title = (current?.title || "Admin") + " · HEAL Pakistan";
+    const key = (e: KeyboardEvent) => {
+      if (
+        (e.metaKey || e.ctrlKey) &&
+        e.key.toLowerCase() === "k" &&
+        !(e.target as HTMLElement)?.isContentEditable
+      ) {
+        e.preventDefault();
+        setSearch(true);
+      }
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [current?.title]);
   const handleLogout = async () => {
     await signOut();
+    client.clear();
     navigate("/admin/login");
   };
 
@@ -21,13 +57,13 @@ const AdminLayout = () => {
     );
   }
 
-  if (!role) {
+  if (!role || (profile?.status && profile.status !== "active")) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center space-y-2">
           <h2 className="text-xl font-semibold">Access Restricted</h2>
           <p className="text-muted-foreground text-sm">
-            Your account is not provisioned as an admin. Please contact a super admin.
+            Your workspace access is unavailable. Please contact a HEAL Pakistan administrator.
           </p>
           <Button onClick={handleLogout} variant="outline" className="mt-2">
             Back to login
@@ -37,41 +73,72 @@ const AdminLayout = () => {
     );
   }
 
+  if (!current && pathname !== "/admin/events") return <Navigate to="/admin" replace />;
   return (
-    <div className="flex h-screen bg-background">
-      <AdminSidebar userRole={userRole} onLogout={handleLogout} />
-      
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <header className="h-16 border-b border-border bg-card flex items-center justify-between px-6">
-          <h2 className="text-lg font-semibold">Content Management System</h2>
-          <div className="text-right">
-            <p className="text-sm font-medium">{profile?.name ?? "Admin User"}</p>
-            <p className="text-xs text-muted-foreground capitalize">{userRole.replace("_", " ")}</p>
+    <div className="desk">
+      <AdminSidebar userRole={role} onLogout={handleLogout} />
+      <Sheet open={open} onOpenChange={setOpen}>
+        <SheetContent side="left" className="p-0 text-white w-72">
+          <SheetTitle className="sr-only">Navigation</SheetTitle>
+          <AdminSidebar userRole={role} close={() => setOpen(false)} onLogout={handleLogout} />
+        </SheetContent>
+      </Sheet>
+      <div className="min-w-0 flex flex-col">
+        <header className="bg-white border-b flex gap-4 px-4 sm:px-8 items-center h-[72px]">
+          <button className="lg:hidden" aria-label="Open menu" onClick={() => setOpen(true)}>
+            <Menu />
+          </button>
+          <button
+            className="flex items-center gap-3 mr-auto text-muted-foreground text-sm border rounded-lg p-2 sm:w-64"
+            aria-label="Find a section"
+            onClick={() => setSearch(true)}
+          >
+            <Search size={18} />
+            <span className="hidden sm:block">Find a section</span>
+            <kbd className="hidden sm:block ml-auto text-xs">⌘ / Ctrl K</kbd>
+          </button>
+          <a className="flex gap-1 items-center font-bold text-sm" href="/" target="_blank" rel="noreferrer">
+            View site
+            <ArrowUpRight size={15} />
+          </a>
+          <div className="border-l pl-4 text-sm truncate">
+            <strong>{profile?.name}</strong>
+            <div className="capitalize text-muted-foreground">{role.replace("_", " ")}</div>
           </div>
         </header>
-
-        <main className="flex-1 p-6 overflow-auto">
+        <CommandDialog open={search} onOpenChange={setSearch}>
+          <CommandInput placeholder="Find a section…" />
+          <CommandList>
+            <CommandEmpty>No matching sections</CommandEmpty>
+            {groups.map((g) => (
+              <CommandGroup key={g.group} heading={g.group}>
+                {g.items.map((i) => (
+                  <CommandItem
+                    key={i.path}
+                    onSelect={() => {
+                      setSearch(false);
+                      navigate(i.path);
+                    }}
+                  >
+                    <i.icon className="mr-2" size={16} />
+                    {i.title}
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            ))}
+          </CommandList>
+        </CommandDialog>
+        <main className="flex-1 w-full">
           <Outlet context={{ userRole }} />
         </main>
-
-        <footer className="border-t border-border/60 bg-background/70 backdrop-blur supports-[backdrop-filter]:bg-background/60 px-6 py-4 flex justify-end">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 text-sm text-primary/80 shadow-sm ring-1 ring-primary/15 transition-all duration-200 hover:bg-primary/15 hover:-translate-y-0.5">
-            <span className="text-[11px] uppercase tracking-[0.18em]">
-              Powered by
-            </span>
-            <a
-              href="https://portfolio-olive-eta-71.vercel.app"
-              target="_blank"
-              rel="noreferrer"
-              className="font-semibold text-primary hover:underline underline-offset-4"
-            >
-              Vibe Coderz
-            </a>
-          </div>
+        <footer className="text-center text-sm text-muted-foreground p-4">
+          Powered by{" "}
+          <a className="underline" href="https://www.vibecoderzz.com" target="_blank" rel="noreferrer">
+            Vibe Coderzz
+          </a>
         </footer>
       </div>
     </div>
   );
 };
-
 export default AdminLayout;

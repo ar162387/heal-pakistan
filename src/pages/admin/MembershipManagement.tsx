@@ -1,3 +1,4 @@
+import {exportRows} from "@/lib/exportRows"
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -22,7 +23,7 @@ const MembershipManagement = () => {
   const queryClient = useQueryClient();
 
   const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState<(typeof statusOptions)[number]>("all");
+  const [statusFilter, setStatusFilter] = useState<(typeof statusOptions)[number]>(location.search.includes("pending")?"pending":"all");
   const [typeFilter, setTypeFilter] = useState<(typeof typeOptions)[number]>("all");
   const [selectedApplication, setSelectedApplication] = useState<MembershipApplication | null>(null);
 
@@ -32,7 +33,7 @@ const MembershipManagement = () => {
     enabled: !!role,
   });
 
-  const applications = data ?? [];
+  const applications = useMemo(()=>data??[],[data]);
 
   const filteredApplications = useMemo(() => {
     const term = searchTerm.toLowerCase().trim();
@@ -112,12 +113,12 @@ const MembershipManagement = () => {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Applications</h1>
+          <h1 className="text-2xl font-bold">Membership &amp; chapter applications</h1>
           <p className="text-muted-foreground">Review and manage membership, volunteer, donor and university chapter applications</p>
         </div>
-        <Button variant="outline">
+        <Button variant="outline" disabled={!filteredApplications.length} onClick={()=>exportRows("applications",[["Name","Email","City","Organisation","Type","Status","Received"],...filteredApplications.map(a=>[a.full_name,a.email,a.city,a.organization,a.join_as,a.status,a.created_at])])}>
           <Download className="h-4 w-4 mr-2" />
-          Export Data
+          Export results ({filteredApplications.length})
         </Button>
       </div>
 
@@ -178,8 +179,8 @@ const MembershipManagement = () => {
 
       <Card>
         <CardHeader>
-          <div className="flex items-center gap-4">
-            <div className="relative flex-1 max-w-sm">
+          <div className="flex flex-wrap items-center gap-4">
+            <div className="relative flex-1 min-w-48 max-w-sm">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="Search applications..."

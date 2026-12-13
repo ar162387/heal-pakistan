@@ -21,7 +21,7 @@ const Messages = () => {
   const queryClient = useQueryClient();
 
   const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState<(typeof statusOptions)[number]>("all");
+  const [statusFilter, setStatusFilter] = useState<(typeof statusOptions)[number]>(new URLSearchParams(location.search).has("new")?"new":"all");
   const [selected, setSelected] = useState<ContactMessage | null>(null);
 
   const { data, isLoading, isError } = useQuery({
@@ -30,7 +30,7 @@ const Messages = () => {
     enabled: !!role,
   });
 
-  const messages = data ?? [];
+  const messages = useMemo(()=>data??[],[data]);
 
   const filteredMessages = useMemo(() => {
     const term = searchTerm.toLowerCase().trim();
@@ -144,8 +144,8 @@ const Messages = () => {
 
       <Card>
         <CardHeader>
-          <div className="flex items-center gap-4">
-            <div className="relative flex-1 max-w-sm">
+          <div className="flex flex-wrap items-center gap-4">
+            <div className="relative flex-1 min-w-48 max-w-sm">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="Search messages..."
@@ -227,7 +227,7 @@ const Messages = () => {
                                   </div>
                                   <div>
                                     <p className="text-sm text-muted-foreground">Email</p>
-                                    <p className="font-medium break-all">{selected.email}</p>
+                                    <a className="underline break-all" href={"mailto:"+encodeURIComponent(selected.email).replace("%40","@")+"?subject="+encodeURIComponent("Re: "+selected.subject)}>{selected.email} · Reply by email</a>
                                   </div>
                                   <div className="col-span-2">
                                     <p className="text-sm text-muted-foreground">Subject</p>

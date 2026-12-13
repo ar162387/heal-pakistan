@@ -1,3 +1,4 @@
+import { logActivity } from "./activity";
 import { supabase } from "@/lib/supabaseClient";
 import { uploadImageToCloudinary } from "@/lib/cloudinary";
 import { SiteSettings } from "@/types/settings";
@@ -21,6 +22,12 @@ export async function upsertSiteSettings(input: UpdateSiteSettingsInput): Promis
 
   const { data, error } = await supabase.from("site_settings").upsert(payload).select().single();
   if (error) throw error;
+  await logActivity({
+    entity: "site_settings",
+    action: "updated_settings",
+    entityId: SETTINGS_ID,
+    metadata: input,
+  });
   return data as SiteSettings;
 }
 

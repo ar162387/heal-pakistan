@@ -1,3 +1,4 @@
+import { logActivity } from "./activity";
 import { supabase } from "@/lib/supabaseClient";
 import { ContactMessage, MessageStatus } from "@/types/messages";
 
@@ -39,7 +40,7 @@ export async function listMessages(filters: MessageFilters = {}): Promise<Contac
   if (search) {
     const like = `%${search}%`;
     query = query.or(
-      ["name.ilike." + like, "email.ilike." + like, "subject.ilike." + like, "message.ilike." + like].join(",")
+      ["name.ilike." + like, "email.ilike." + like, "subject.ilike." + like, "message.ilike." + like].join(","),
     );
   }
 
@@ -57,5 +58,6 @@ export async function updateMessageStatus(id: string, status: MessageStatus): Pr
     .single();
 
   if (error) throw error;
+  await logActivity({ entity: "contact_messages", action: "updated_message", entityId: id, metadata: { status } });
   return data as ContactMessage;
 }

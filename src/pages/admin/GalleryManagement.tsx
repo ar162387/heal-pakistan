@@ -1,3 +1,4 @@
+import {Visibility} from "@/components/admin/Visibility"
 import { useState } from "react";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 import { Album, listAlbums, saveAlbum, deleteAlbum } from "@/api/gallery";
@@ -14,6 +15,7 @@ export default function GalleryManagement() {
   const allowed = role === "super_admin" || role === "content_manager";
   const client = useQueryClient();
   const { toast } = useToast();
+  const [visibility,change]=useState(""),[search,find]=useState("")
   const [album, setAlbum] = useState<Album | null>(null);
   const [progress, setProgress] = useState("");
   const [failed, setFailed] = useState<File[]>([]);
@@ -58,7 +60,7 @@ export default function GalleryManagement() {
   return (
     <section className="space-y-5">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Gallery</h1>
+        <h1 className="text-2xl font-bold">Photo albums</h1>
         <Button
           onClick={() => {
             setFailed([]);
@@ -68,14 +70,15 @@ export default function GalleryManagement() {
           New album
         </Button>
       </div>
+<div className="flex flex-wrap gap-3"><Input className="max-w-sm" aria-label="Find albums" placeholder="Search photo albums" value={search} onChange={e=>find(e.target.value)}/><Visibility value={visibility} change={change}/></div>
       {albums.isPending
         ? "Loading albums…"
         : albums.isError
           ? "Could not load albums."
           : !albums.data.length
             ? "Create your first photo album."
-            : albums.data.map((a) => (
-                <div className="border rounded-lg p-4 flex flex-wrap gap-4 items-center" key={a.id}>
+            : albums.data.filter(a=>(!visibility||a.is_published===(visibility==="public"))&&a.title.toLowerCase().includes(search.trim().toLowerCase())).map((a) => (
+                <div className="paper flex flex-wrap gap-4 items-center" key={a.id}>
                   <img className="w-24 h-20 object-cover" src={a.photos[0]} alt="" />
                   <div className="flex-1">
                     <h2 className="font-bold">{a.title}</h2>
@@ -138,7 +141,7 @@ export default function GalleryManagement() {
                 />
               </label>
               <label className="block">
-                Add photos to Cloudinary
+                Choose one or more photos
                 <Input
                   type="file"
                   multiple

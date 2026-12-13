@@ -1,3 +1,4 @@
+import { logActivity } from "./activity";
 import { supabase } from "@/lib/supabaseClient";
 import type { InternshipApplication, InternshipBatch } from "@/types/internships";
 
@@ -16,6 +17,12 @@ export async function saveBatch({ id, roster_label, ...values }: InternshipBatch
     .select()
     .single();
   if (error) throw error;
+  await logActivity({
+    entity: "internship_batches",
+    action: id ? "updated_batch" : "created_batch",
+    entityId: data.id,
+    metadata: values,
+  });
   return data as InternshipBatch;
 }
 export async function applyForInternship(batch: InternshipBatch, answers: Record<string, string>) {
@@ -24,14 +31,13 @@ export async function applyForInternship(batch: InternshipBatch, answers: Record
     .insert({ batch_id: batch.id, fields: batch.fields, answers });
   if (error) throw error;
 }
-export async function listInternshipApplications(batchId: string) {
+export async function listInternshipApplications(batchId?: string) {
   const rows: InternshipApplication[] = [];
   const size = 100;
   for (;;) {
-    const { data, error } = await supabase
-      .from("internship_applications")
-      .select("*")
-      .eq("batch_id", batchId)
+    let query = supabase.from("internship_applications").select("*");
+    if (batchId) query = query.eq("batch_id", batchId);
+    const { data, error } = await query
       .order("created_at", { ascending: false })
       .order("id")
       .range(rows.length, rows.length + size - 1);
@@ -48,4 +54,10 @@ export async function reviewApplication(id: string, status: InternshipApplicatio
     .select("id")
     .single();
   if (error) throw error;
+  await logActivity({
+    entity: "internship_applications",
+    action: "reviewed_application",
+    entityId: id,
+    metadata: { status },
+  });
 }

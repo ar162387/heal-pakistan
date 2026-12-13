@@ -1,3 +1,6 @@
+import { exportRows } from "@/lib/exportRows";
+import { useSearchParams } from "react-router-dom";
+import { toast } from "sonner";
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowUp, ArrowDown, Plus, Trash2 } from "lucide-react";
@@ -161,6 +164,7 @@ function BatchEditor({
   close: () => void;
   existing: string[];
 }) {
+  const [step, next] = useState(0);
   const [batch, set] = useState(initial);
   const [warning, warn] = useState("");
   const client = useQueryClient();
@@ -183,6 +187,11 @@ function BatchEditor({
     if (!batch.title.trim() || !batchKey(roster_label)) return warn("Enter a batch name.");
     if (!initial.roster_label && existing.includes(batchKey(roster_label)))
       return warn("This batch already exists. Edit its dates and form from the batch list.");
+    warn("");
+    if (step === 0) {
+      next(1);
+      return;
+    }
     if (batch.accepting && !fields.length) return warn("Add at least one question before opening applications.");
     if (
       fields.some(
@@ -196,6 +205,10 @@ function BatchEditor({
     if (new Set(fields.map((f) => f.label.toLowerCase())).size !== fields.length)
       return warn("Use a different label for each question.");
     warn("");
+    if (step === 1) {
+      next(2);
+      return;
+    }
     save.mutate({ ...batch, title: batch.title.trim(), roster_label, fields });
   }
   return (
@@ -210,92 +223,152 @@ function BatchEditor({
           <DialogTitle>{initial.id ? "Edit internship batch" : "Set up internship batch"}</DialogTitle>
         </DialogHeader>
         <form onSubmit={submit} className="space-y-4 text-sm">
-          <label className="block">
-            Batch title
-            <Input
-              required
-              maxLength={150}
-              placeholder="e.g. Summer 2027"
-              value={batch.title}
-              onChange={(e) => set({ ...batch, title: e.target.value })}
-            />
-          </label>
-          {initial.roster_label && <p>Linked alumni batch · {initial.roster_label}</p>}
-          <label className="block">
-            Programme details and eligibility
-            <Textarea
-              maxLength={5000}
-              value={batch.description}
-              onChange={(e) => set({ ...batch, description: e.target.value })}
-            />
-          </label>
-          <div className="grid sm:grid-cols-2 gap-4">
-            <label>
-              Start date
-              <Input
-                type="date"
-                required
-                value={batch.starts_on}
-                onChange={(e) => set({ ...batch, starts_on: e.target.value })}
-              />
-            </label>
-            <label>
-              End date
-              <Input
-                type="date"
-                required
-                min={batch.starts_on}
-                value={batch.ends_on}
-                onChange={(e) => set({ ...batch, ends_on: e.target.value })}
-              />
-            </label>
-          </div>
-          <p className="text-muted-foreground">
-            Batches move from upcoming to ongoing to alumni automatically. Dates follow Pakistan time.
-          </p>
-          <div className="border-y py-4 space-y-3">
-            <label className="block font-medium">
-              <input
-                type="checkbox"
-                checked={batch.is_published}
-                onChange={(e) => set({ ...batch, is_published: e.target.checked })}
-              />{" "}
-              Publish batch on the internship page
-            </label>
-            <label className="block font-medium">
-              <input
-                type="checkbox"
-                checked={batch.accepting}
-                onChange={(e) => set({ ...batch, accepting: e.target.checked })}
-              />{" "}
-              Accept applications
-            </label>
-            <div className="grid sm:grid-cols-2 gap-4">
-              <label>
-                Open on (default today)
+          <ol className="grid grid-cols-3 gap-2">
+            {["Batch details", "Questions", "Review & open"].map((text, i) => (
+              <li
+                key={text}
+                aria-current={step === i ? "step" : undefined}
+                className={
+                  "border-b-4 pb-2 font-bold " + (step === i ? "border-primary" : "text-muted-foreground")
+                }
+              >
+                {i + 1}. {text}
+              </li>
+            ))}
+          </ol>
+          {step === 0 && (
+            <>
+              {" "}
+              <label className="block">
+                Batch title
                 <Input
-                  type="date"
-                  value={batch.opens_on || ""}
-                  max={batch.closes_on || batch.ends_on}
-                  onChange={(e) => set({ ...batch, opens_on: e.target.value || null })}
+                  required
+                  maxLength={150}
+                  placeholder="e.g. Summer 2027"
+                  value={batch.title}
+                  onChange={(e) => set({ ...batch, title: e.target.value })}
                 />
               </label>
-              <label>
-                Deadline (default end date)
-                <Input
-                  type="date"
-                  min={batch.opens_on || undefined}
-                  max={batch.ends_on}
-                  value={batch.closes_on || ""}
-                  onChange={(e) => set({ ...batch, closes_on: e.target.value || null })}
+              {initial.roster_label && <p>Linked alumni batch · {initial.roster_label}</p>}
+              <label className="block">
+                Programme details and eligibility
+                <Textarea
+                  maxLength={5000}
+                  value={batch.description}
+                  onChange={(e) => set({ ...batch, description: e.target.value })}
                 />
               </label>
-            </div>
-            <p>
-              Application status after saving · <strong>{intake(batch)}</strong>
-            </p>
-          </div>
-          <FormBuilder fields={batch.fields} change={(fields) => set({ ...batch, fields })} />
+              <div className="grid sm:grid-cols-2 gap-4">
+                <label>
+                  Start date
+                  <Input
+                    type="date"
+                    required
+                    value={batch.starts_on}
+                    onChange={(e) => set({ ...batch, starts_on: e.target.value })}
+                  />
+                </label>
+                <label>
+                  End date
+                  <Input
+                    type="date"
+                    required
+                    min={batch.starts_on}
+                    value={batch.ends_on}
+                    onChange={(e) => set({ ...batch, ends_on: e.target.value })}
+                  />
+                </label>
+              </div>
+              <p className="text-muted-foreground">
+                Batches move from upcoming to ongoing to alumni automatically. Dates follow Pakistan time.
+              </p>
+            </>
+          )}
+          {step === 1 && (
+            <>
+              <p>Choose what to ask. Saved applications keep the questions applicants originally answered.</p>{" "}
+              <FormBuilder fields={batch.fields} change={(fields) => set({ ...batch, fields })} />
+            </>
+          )}
+          {step === 2 && (
+            <>
+              <div className="bg-muted rounded-lg p-4">
+                <h3 className="text-xl font-bold">{batch.title}</h3>
+                <p>
+                  {batch.starts_on} – {batch.ends_on}
+                </p>
+                <p className="whitespace-pre-wrap">{batch.description}</p>
+              </div>
+              <details>
+                <summary className="font-bold cursor-pointer">
+                  Preview application ({batch.fields.length} questions)
+                </summary>
+                <fieldset disabled className="grid gap-3 p-4">
+                  {batch.fields.map((f) => (
+                    <label key={f.id}>
+                      {f.label} {f.required ? "*" : "(optional)"}
+                      {f.type === "textarea" ? (
+                        <Textarea />
+                      ) : f.type === "select" ? (
+                        <select className="field">
+                          {f.options?.map((o, i) => (
+                            <option key={i}>{o}</option>
+                          ))}
+                        </select>
+                      ) : (
+                        <Input type={f.type} />
+                      )}
+                    </label>
+                  ))}
+                </fieldset>
+              </details>
+              <div className="border-y py-4 space-y-3">
+                <label className="block font-medium">
+                  <input
+                    type="checkbox"
+                    checked={batch.is_published}
+                    onChange={(e) => set({ ...batch, is_published: e.target.checked })}
+                  />{" "}
+                  Publish batch on the internship page
+                </label>
+                <label className="block font-medium">
+                  <input
+                    type="checkbox"
+                    checked={batch.accepting}
+                    onChange={(e) => set({ ...batch, accepting: e.target.checked })}
+                  />{" "}
+                  Accept applications
+                </label>
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <label>
+                    Open on (default today)
+                    <Input
+                      type="date"
+                      value={batch.opens_on || ""}
+                      max={batch.closes_on || batch.ends_on}
+                      onChange={(e) => set({ ...batch, opens_on: e.target.value || null })}
+                    />
+                  </label>
+                  <label>
+                    Deadline (default end date)
+                    <Input
+                      type="date"
+                      min={batch.opens_on || undefined}
+                      max={batch.ends_on}
+                      value={batch.closes_on || ""}
+                      onChange={(e) => set({ ...batch, closes_on: e.target.value || null })}
+                    />
+                  </label>
+                </div>
+                <p>
+                  Application status after saving · <strong>{intake(batch)}</strong>
+                </p>
+              </div>
+              {batch.accepting && !batch.is_published && (
+                <p className="text-amber-900">Applications stay private until you publish this batch.</p>
+              )}
+            </>
+          )}
           {(warning || save.isError) && (
             <p role="alert" className="text-destructive">
               {warning || "Could not save this batch. Check the dates and batch title, then try again."}
@@ -305,7 +378,28 @@ function BatchEditor({
             <Button variant="outline" type="button" onClick={close} disabled={save.isPending}>
               Cancel
             </Button>
-            <Button disabled={save.isPending}>{save.isPending ? "Saving…" : "Save batch"}</Button>
+            {step > 0 && (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={save.isPending}
+                onClick={() => {
+                  warn("");
+                  next(step - 1);
+                }}
+              >
+                Back
+              </Button>
+            )}
+            <Button type="submit" disabled={save.isPending}>
+              {step < 2
+                ? "Continue"
+                : save.isPending
+                  ? "Saving…"
+                  : batch.is_published
+                    ? "Save and publish"
+                    : "Save draft"}
+            </Button>
           </div>
         </form>
       </DialogContent>
@@ -313,15 +407,28 @@ function BatchEditor({
   );
 }
 
-function Inbox({ batch }: { batch: InternshipBatch }) {
-  const key = ["internship-applications", batch.id];
-  const rows = useQuery({ queryKey: key, queryFn: () => listInternshipApplications(batch.id) });
+function Inbox({
+  batch,
+  batches,
+  add,
+}: {
+  batch?: InternshipBatch;
+  batches: InternshipBatch[];
+  add: (a: InternshipApplication) => void;
+}) {
+  const key = ["internship-applications", batch?.id];
+  const rows = useQuery({ queryKey: key, queryFn: () => listInternshipApplications(batch?.id) });
   const client = useQueryClient();
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("");
+  const [status, setStatus] = useState(new URLSearchParams(location.search).has("pending") ? "pending" : "");
+  const batchName = (a: InternshipApplication) =>
+    batches.find((b) => b.id === a.batch_id)?.title || "Unknown batch";
   const review = useMutation({
     mutationFn: ({ id, status }: Pick<InternshipApplication, "id" | "status">) => reviewApplication(id, status),
-    onSuccess: () => client.invalidateQueries({ queryKey: key }),
+    onSuccess: () => {
+      toast.success("Decision saved");
+      return client.invalidateQueries({ queryKey: ["internship-applications"] });
+    },
   });
   const results = rows.data?.filter(
     (a) =>
@@ -338,21 +445,37 @@ function Inbox({ batch }: { batch: InternshipBatch }) {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        <select
-          className={selectStyle + " capitalize"}
-          aria-label="Application status"
-          value={status}
-          onChange={(e) => setStatus(e.target.value)}
-        >
-          <option value="">All decisions</option>
-          {decisions.map((d) => (
-            <option key={d} value={d}>
-              {d}
-            </option>
-          ))}
-        </select>
+        {["", ...decisions].map((d) => (
+          <Button
+            key={d}
+            aria-pressed={status === d}
+            variant={status === d ? "default" : "outline"}
+            className="capitalize"
+            onClick={() => setStatus(d)}
+          >
+            {d || "All"} · {rows.data?.filter((x) => !d || x.status === d).length ?? "…"}
+          </Button>
+        ))}
         <Button variant="outline" onClick={() => rows.refetch()}>
           Refresh
+        </Button>
+        <Button
+          variant="outline"
+          disabled={!results?.length}
+          onClick={() => {
+            const labels = Array.from(new Set(results.flatMap((a) => a.fields.map((f) => f.label))));
+            exportRows("internship-applications", [
+              ["Batch", "Decision", "Received", ...labels],
+              ...results.map((a) => [
+                batchName(a),
+                a.status,
+                a.created_at,
+                ...labels.map((label) => a.answers[a.fields.find((f) => f.label === label)?.id] || ""),
+              ]),
+            ]);
+          }}
+        >
+          Export results
         </Button>
       </div>
       {rows.isPending ? (
@@ -366,15 +489,22 @@ function Inbox({ batch }: { batch: InternshipBatch }) {
       )}
       {review.isError && <p role="alert">Could not save this decision.</p>}
       {results?.map((a) => (
-        <details className="border rounded-md p-4" key={a.id}>
+        <details className="paper" key={a.id}>
           <summary className="cursor-pointer font-medium break-words">
+            <strong>{batchName(a)}</strong> ·{" "}
             {a.fields
               .map((f) => a.answers[f.id])
               .filter(Boolean)
               .slice(0, 2)
               .join(" · ")
               .slice(0, 120) || "Application"}{" "}
-            · {a.status} · {new Date(a.created_at).toLocaleDateString("en-GB")}
+            · {a.status} ·{" "}
+            {new Date(a.created_at).toLocaleString("en-GB", {
+              timeZone: "Asia/Karachi",
+              dateStyle: "medium",
+              timeStyle: "short",
+            })}{" "}
+            PKT{""}
           </summary>
           <dl className="grid gap-3 my-4">
             {a.fields.map((f) => (
@@ -401,6 +531,11 @@ function Inbox({ batch }: { batch: InternshipBatch }) {
               ))}
             </select>
           </label>
+          {a.status === "accepted" && (
+            <Button variant="outline" className="m-2" onClick={() => add(a)}>
+              Prepare intern profile
+            </Button>
+          )}
         </details>
       ))}
     </div>
@@ -411,13 +546,17 @@ export default function InternshipsManagement() {
   const enabled = role === "super_admin" || role === "content_manager";
   const query = useQuery({ queryKey, queryFn: () => listBatches(false), enabled });
   const profiles = useQuery({ queryKey: ["alumni", "internship-roster"], queryFn: () => listAlumni(), enabled });
-  const [tab, setTab] = useState("batches");
-  const [selected, setSelected] = useState("");
-  const [editor, setEditor] = useState<InternshipBatch>();
+  const [params, change] = useSearchParams();
+  const tab = ["people", "applications"].includes(params.get("tab")) ? params.get("tab") : "batches";
+  const selected = params.get("batch");
+  const setTab = (value: string, batch = selected) => change({ tab: value, ...(batch ? { batch } : {}) });
+  const [prefill, prepare] = useState<{ full_name: string; university: string }>();
+  const [search, find] = useState("");
+  const [editor, setEditor] = useState<InternshipBatch>(() => (params.has("new") ? newBatch() : undefined));
   const [roster, setRoster] = useState("");
   if (!enabled) return <p>Restricted to programme editors.</p>;
   const batches = query.data || [];
-  const current = batches.find((b) => b.id === selected) || batches[0];
+  const current = batches.find((b) => b.id === selected);
   const labels = new Map(batches.map((b) => [batchKey(b.roster_label), b.roster_label]));
   const counts = new Map<string, number>();
   for (const profile of profiles.data || []) {
@@ -437,6 +576,7 @@ export default function InternshipsManagement() {
         value={tab}
         onValueChange={(value) => {
           setRoster("");
+          prepare(undefined);
           setTab(value);
         }}
       >
@@ -458,58 +598,90 @@ export default function InternshipsManagement() {
                   <Plus size={16} /> New batch
                 </Button>
               </div>
-              {Array.from(labels).map(([key, label]) => {
-                const b = batches.find((x) => batchKey(x.roster_label) === key);
-                return (
-                  <article className="border rounded-lg p-4 flex flex-wrap items-center gap-3" key={key}>
-                    <div className="flex-1 min-w-52">
-                      <h2 className="font-semibold">{b?.title || label}</h2>
-                      <p className="text-sm text-muted-foreground">
-                        {b
-                          ? `${phase(b)} · ${b.starts_on} – ${b.ends_on} · Applications: ${intake(b)}`
-                          : "Alumni directory"}
-                      </p>
-                    </div>
-                    <Button
-                      variant="outline"
-                      onClick={() => {
-                        setRoster(label);
-                        setTab("people");
-                      }}
-                    >
-                      People ({counts.get(key) || 0})
-                    </Button>
-                    {b && (
+              <Input
+                value={search}
+                aria-label="Search batches"
+                placeholder="Find a batch by title or year"
+                onChange={(e) => find(e.target.value)}
+              />
+              {!labels.size && <p>Create your first batch to set up an application form.</p>}
+              {Array.from(labels)
+                .filter(([key, label]) =>
+                  [label, batches.find((x) => batchKey(x.roster_label) === key)?.title]
+                    .join(" ")
+                    .toLowerCase()
+                    .includes(search.toLowerCase().trim()),
+                )
+                .map(([key, label]) => {
+                  const b = batches.find((x) => batchKey(x.roster_label) === key);
+                  return (
+                    <article className="paper flex flex-wrap items-center gap-3" key={key}>
+                      <div className="flex-1 min-w-52">
+                        <h2 className="font-semibold">{b?.title || label}</h2>
+                        <p className="text-sm text-muted-foreground">
+                          {b
+                            ? `${phase(b)} · ${b.starts_on} – ${b.ends_on} · Applications: ${intake(b)}`
+                            : "Alumni directory"}
+                        </p>
+                      </div>
                       <Button
                         variant="outline"
                         onClick={() => {
-                          setSelected(b.id);
-                          setTab("applications");
+                          prepare(undefined);
+                          setRoster(label);
+                          setTab("people");
                         }}
                       >
-                        Applications
+                        People ({counts.get(key) || 0})
                       </Button>
-                    )}
-                    <Button onClick={() => setEditor(b || newBatch(label))}>
-                      {b ? "Edit batch" : "Set up batch"}
-                    </Button>
-                  </article>
-                );
-              })}
+                      {b && (
+                        <Button
+                          variant="outline"
+                          onClick={() => {
+                            setTab("applications", b.id);
+                          }}
+                        >
+                          Applications
+                        </Button>
+                      )}
+                      {b && (
+                        <Button
+                          variant="outline"
+                          onClick={() =>
+                            setEditor({
+                              ...newBatch(),
+                              fields: b.fields.map((f) => ({ ...f, id: crypto.randomUUID() })),
+                            })
+                          }
+                        >
+                          Reuse questions
+                        </Button>
+                      )}
+                      <Button onClick={() => setEditor(b || newBatch(label))}>
+                        {b ? "Edit batch" : "Set up batch"}
+                      </Button>
+                    </article>
+                  );
+                })}
             </TabsContent>
             <TabsContent value="people">
-              <AlumniManagement initialBatch={roster} rosterLabels={Array.from(labels.values())} />
+              <AlumniManagement
+                initialBatch={roster}
+                prefill={prefill}
+                rosterLabels={Array.from(labels.values())}
+              />
             </TabsContent>
             <TabsContent value="applications" className="space-y-4">
-              {current ? (
+              {batches.length ? (
                 <>
                   <label>
                     Batch{" "}
                     <select
                       className={selectStyle}
-                      value={current.id}
-                      onChange={(e) => setSelected(e.target.value)}
+                      value={current?.id || ""}
+                      onChange={(e) => setTab("applications", e.target.value)}
                     >
+                      <option value="">All batches</option>
                       {batches.map((b) => (
                         <option value={b.id} key={b.id}>
                           {b.title}
@@ -517,7 +689,23 @@ export default function InternshipsManagement() {
                       ))}
                     </select>
                   </label>
-                  <Inbox key={current.id} batch={current} />
+                  <Inbox
+                    key={current?.id || "all"}
+                    batches={batches}
+                    batch={current}
+                    add={(app) => {
+                      const target = batches.find((b) => b.id === app.batch_id);
+                      if (!target) return toast.error("This batch is unavailable.");
+                      const answer = (pattern: RegExp) =>
+                        app.answers[app.fields.find((f) => pattern.test(f.label.trim()))?.id] || "";
+                      prepare({
+                        full_name: answer(/^(full )?name$/i),
+                        university: answer(/university|institution/i),
+                      });
+                      setRoster(target.roster_label);
+                      setTab("people", target.id);
+                    }}
+                  />
                 </>
               ) : (
                 <p>Set up a batch to start receiving applications.</p>
@@ -527,7 +715,14 @@ export default function InternshipsManagement() {
         )}
       </Tabs>
       {editor && (
-        <BatchEditor initial={editor} existing={Array.from(labels.keys())} close={() => setEditor(undefined)} />
+        <BatchEditor
+          initial={editor}
+          existing={Array.from(labels.keys())}
+          close={() => {
+            setEditor(undefined);
+            if (params.has("new")) change({}, { replace: true });
+          }}
+        />
       )}
     </div>
   );

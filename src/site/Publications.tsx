@@ -1,9 +1,9 @@
 import { useMemo, useState } from "react";
 import { ArrowUpRight, BookOpen, Search } from "lucide-react";
-import DOMPurify from "dompurify";
+import {articleBody} from "@/lib/article";
 import { publicationFormat, type PublicPublication as Item, type Author } from "@/types/publications";
 import { publicLink } from "./data";
-import { sanitizeHtml } from "@/lib/utils";
+
 
 const root = "/publications/";
 const labels = { opinion: "Opinion article", reports: "Report", other: "Other publication" };
@@ -82,14 +82,7 @@ function Reader({ item, items }: { item: Item; items: Item[] }) {
     .sort((a, b) => score(b) - score(a))
     .slice(0, 4);
   const link = publicLink(item.external_url);
-  const clean = DOMPurify.sanitize(sanitizeHtml(item.content), {
-    ADD_TAGS: ["iframe"],
-    ADD_ATTR: ["allowfullscreen"],
-    FORBID_ATTR: ["style", "srcdoc"],
-  });
-  const doc = new DOMParser().parseFromString(clean, "text/html");
-  const first = doc.body.firstElementChild;
-  if (first?.textContent?.trim() === item.title.trim()) first.remove();
+  const clean = articleBody(item.content,item.title);
   return (
     <>
       <a href={root} className="lib-back">
@@ -114,7 +107,7 @@ function Reader({ item, items }: { item: Item; items: Item[] }) {
             )}
           </div>
           {item.cover_image_url && <img className="lib-cover" src={item.cover_image_url} alt="" />}
-          <div className="lib-body" dangerouslySetInnerHTML={{ __html: doc.body.innerHTML }} />
+          <div className="lib-body article-copy" dangerouslySetInnerHTML={{ __html: clean }} />
           <AuthorBlock item={item} />
         </article>
         {!!related.length && (

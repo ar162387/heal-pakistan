@@ -19,7 +19,7 @@ const roleOptions: AdminRole[] = ["super_admin", "content_manager", "member"];
 const statusOptions: AdminStatus[] = ["active", "inactive", "suspended"];
 
 const UsersManagement = () => {
-  const { role } = useAuth();
+  const { role,profile } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -84,16 +84,17 @@ const UsersManagement = () => {
     },
   });
 
+  const [accountStatus,filterStatus]=useState("")
   const filteredUsers = useMemo(() => {
     if (!users) return [];
     const term = searchTerm.toLowerCase();
-    return users.filter(
+    return users.filter(user=>!accountStatus||user.status===accountStatus).filter(
       (user) =>
-        user.name.toLowerCase().includes(term) ||
-        user.email.toLowerCase().includes(term) ||
-        user.role.toLowerCase().includes(term)
+        (user.name||"").toLowerCase().includes(term) ||
+        (user.email||"").toLowerCase().includes(term) ||
+        user.role.replace("_"," ").includes(term)
     );
-  }, [users, searchTerm]);
+  }, [users, searchTerm,accountStatus]);
 
   const getRoleIcon = (userRole: string) => {
     switch (userRole) {
@@ -166,8 +167,8 @@ const UsersManagement = () => {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">User Management</h1>
-          <p className="text-muted-foreground">Manage admin accounts and permissions</p>
+          <h1 className="text-2xl font-bold">Staff accounts</h1>
+          <p className="text-muted-foreground">Super admins manage access and settings. Content managers edit the site. Members can only open Home.</p>
         </div>
         <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
           <DialogTrigger asChild>
@@ -238,8 +239,8 @@ const UsersManagement = () => {
                 <Button type="button" variant="outline" className="flex-1" onClick={() => setIsCreateDialogOpen(false)}>
                   Cancel
                 </Button>
-                <Button type="submit" className="flex-1" disabled={createMutation.isLoading}>
-                  {createMutation.isLoading ? "Creating..." : "Create User"}
+                <Button type="submit" className="flex-1" disabled={createMutation.isPending}>
+                  {createMutation.isPending ? "Creating..." : "Create User"}
                 </Button>
               </div>
             </form>
@@ -247,11 +248,9 @@ const UsersManagement = () => {
         </Dialog>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Role Permissions</CardTitle>
-        </CardHeader>
-        <CardContent>
+      <details className="paper">
+        <summary className="font-bold cursor-pointer">What can each role do?</summary>
+        <div className="mt-4">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="p-4 border border-border rounded-lg">
               <div className="flex items-center gap-2 mb-2">
@@ -272,9 +271,9 @@ const UsersManagement = () => {
               </div>
               <ul className="text-sm text-muted-foreground space-y-1">
                 <li>• Create/edit/publish posts</li>
-                <li>• Manage activities and blogs</li>
-                <li>• Update hero, about, and branding in Settings</li>
-                <li>• No access to core settings</li>
+                <li>• Manage events and the gallery</li>
+                <li>• Manage internships and messages</li>
+                <li>• No access to site settings</li>
               </ul>
             </div>
             <div className="p-4 border border-border rounded-lg">
@@ -284,18 +283,15 @@ const UsersManagement = () => {
               </div>
               <ul className="text-sm text-muted-foreground space-y-1">
                 <li>• Read-only dashboard view</li>
-                <li>• Access exclusive updates</li>
-                <li>• View member content</li>
                 <li>• No editing permissions</li>
               </ul>
             </div>
           </div>
-        </CardContent>
-      </Card>
-
+        </div>
+      </details>
       <Card>
         <CardHeader>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
             <div className="relative flex-1 max-w-sm">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
@@ -305,7 +301,7 @@ const UsersManagement = () => {
                 className="pl-10"
               />
             </div>
-          </div>
+<select className="field max-w-48 capitalize" aria-label="Account status" value={accountStatus} onChange={e=>filterStatus(e.target.value)}><option value="">All statuses</option>{statusOptions.map(o=><option key={o}>{o}</option>)}</select></div>
         </CardHeader>
         <CardContent>
           {isLoading ? (
@@ -340,7 +336,7 @@ const UsersManagement = () => {
                       {user.last_login ? format(new Date(user.last_login), "yyyy-MM-dd HH:mm") : "Never"}
                     </TableCell>
                     <TableCell className="text-right space-x-1">
-                      <Button variant="ghost" size="icon" onClick={() => startEdit(user)}>
+                      <Button variant="ghost" size="icon" aria-label={"Edit "+user.name} onClick={() => startEdit(user)}>
                         <Pencil className="h-4 w-4" />
                       </Button>
                       <Button
@@ -348,7 +344,7 @@ const UsersManagement = () => {
                         size="icon"
                         className="text-destructive"
                         onClick={() => handleDelete(user.user_id)}
-                        disabled={deleteMutation.isLoading}
+                        aria-label={"Remove "+user.name} disabled={deleteMutation.isPending||profile?.user_id===user.user_id}
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
@@ -424,8 +420,8 @@ const UsersManagement = () => {
               <Button type="button" variant="outline" className="flex-1" onClick={() => setIsEditDialogOpen(false)}>
                 Cancel
               </Button>
-              <Button type="submit" className="flex-1" disabled={updateMutation.isLoading}>
-                {updateMutation.isLoading ? "Updating..." : "Save Changes"}
+              <Button type="submit" className="flex-1" disabled={updateMutation.isPending}>
+                {updateMutation.isPending ? "Updating..." : "Save Changes"}
               </Button>
             </div>
           </form>

@@ -219,7 +219,7 @@ const Settings = () => {
       <Tabs defaultValue="general">
         <TabsList>
           <TabsTrigger value="general">General</TabsTrigger>
-          <TabsTrigger value="hero">Hero Section</TabsTrigger>
+          <TabsTrigger value="hero">Homepage</TabsTrigger>
           <TabsTrigger value="about">About Us</TabsTrigger>
         </TabsList>
 
@@ -409,7 +409,7 @@ const Settings = () => {
 
           <Card>
             <CardHeader>
-              <CardTitle>Hero Media Slider</CardTitle>
+              <CardTitle>Homepage photos and videos</CardTitle>
               <CardDescription>
                 Add landscape media for the homepage hero. Use 16:9 images ({HERO_RECOMMENDED_SIZE}) or short videos so
                 nothing overflows or crops awkwardly.
@@ -488,14 +488,14 @@ const Settings = () => {
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="about-intro">Introduction (Homepage "Who We Are")</Label>
+                <Label htmlFor="about-intro">About page introduction</Label>
                 <Textarea
                   id="about-intro"
                   rows={3}
                   value={form.about_intro ?? ""}
                   onChange={(e) => setForm((prev) => ({ ...prev, about_intro: e.target.value }))}
                   disabled={isLoading}
-                  placeholder="Short intro shown beneath About Us on the homepage."
+                  placeholder="Introduce HEAL Pakistan on the About page."
                 />
               </div>
               <div className="space-y-2">
@@ -526,7 +526,7 @@ const Settings = () => {
 
       </Tabs>
 
-      <div className="flex justify-end">
+      <div className="sticky bottom-0 bg-white p-3 border-t flex justify-end">
         <Button onClick={handleSubmit} disabled={mutation.isPending || isLoading}>
           {mutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
           <Save className="h-4 w-4 mr-2" />

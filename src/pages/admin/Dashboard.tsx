@@ -1,200 +1,175 @@
-import { useMemo } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { GraduationCap, Calendar, FileText, Users, UserPlus, MessageSquareQuote } from "lucide-react";
+import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
+import { ArrowUpRight, FilePenLine, GraduationCap, Mail, ClipboardCheck } from "lucide-react";
+import { useAuth } from "@/context/AuthContext";
+import { supabase } from "@/lib/supabaseClient";
 import { fetchRecentActivity } from "@/api/activity";
-import { listAlumni } from "@/api/alumni";
-import { listActivities } from "@/api/activities";
-import { listPublications } from "@/api/publications";
-import { listTeamMembers } from "@/api/team";
-import { listTestimonials } from "@/api/testimonials";
-import { listMembershipApplications } from "@/api/membership";
-import { formatDistanceToNow } from "date-fns";
-import { useNavigate } from "react-router-dom";
-
-const Dashboard = () => {
-  const navigate = useNavigate();
-
-  const { data: alumni, isLoading: alumniLoading } = useQuery({
-    queryKey: ["dashboard", "alumni-count"],
-    queryFn: () => listAlumni(),
+import { listBatches } from "@/api/internships";
+import { intake } from "@/types/internships";
+import { ActivityLine } from "./Activity";
+import { Button } from "@/components/ui/button";
+function Count({ task }: { task: (typeof tasks)[number] }) {
+  const [table, status, title, path, Icon] = task;
+  const count = useQuery({
+    queryKey: ["home", table],
+    queryFn: async () => {
+      const { count, error } = await supabase
+        .from(table)
+        .select("*", { count: "exact", head: true })
+        .eq("status", status);
+      if (error) throw error;
+      return count;
+    },
   });
-
-  const { data: activities, isLoading: activitiesLoading } = useQuery({
-    queryKey: ["dashboard", "activities-count"],
-    queryFn: () => listActivities(),
+  return (
+    <Link to={"/admin/" + path} className="paper hover:border-primary">
+      <div className="flex items-center justify-between">
+        <Icon size={22} />
+        <ArrowUpRight size={17} />
+      </div>
+      <strong className="text-4xl block mt-4">{count.isError ? "Unavailable" : (count.data ?? "…")}</strong>
+      {title}
+    </Link>
+  );
+}
+const tasks = [
+  ["publications", "draft", "Publication drafts", "publications?status=draft", FilePenLine],
+  ["contact_messages", "new", "Unread messages", "messages?new=1", Mail],
+  [
+    "internship_applications",
+    "pending",
+    "Internship applications pending",
+    "alumni?tab=applications&pending=1",
+    GraduationCap,
+  ],
+  ["membership_applications", "pending", "Other applications pending", "membership?pending=1", ClipboardCheck],
+] as const;
+const totals = [
+  ["alumni_profiles", "Interns & alumni", "alumni?tab=people"],
+  ["activities", "Published events", "activities"],
+  ["publications", "Publications", "publications"],
+  ["team_members", "Team & partners", "team"],
+  ["testimonials", "Testimonials", "testimonials"],
+  ["membership_applications", "Applications", "membership"],
+] as const;
+function SiteTotal({ metric }: { metric: (typeof totals)[number] }) {
+  const [table, label, path] = metric;
+  const query = useQuery({
+    queryKey: ["home", "total", table],
+    queryFn: async () => {
+      let q = supabase.from(table).select("*", { count: "exact", head: true });
+      if (table === "activities") q = q.eq("is_published", true);
+      const { count, error } = await q;
+      if (error) throw error;
+      return count;
+    },
   });
-
-  const { data: publications, isLoading: publicationsLoading } = useQuery({
-    queryKey: ["dashboard", "publications-count"],
-    queryFn: () => listPublications(),
-  });
-
-  const { data: teamMembers, isLoading: teamLoading } = useQuery({
-    queryKey: ["dashboard", "team-count"],
-    queryFn: () => listTeamMembers({}),
-  });
-
-  const { data: testimonials, isLoading: testimonialsLoading } = useQuery({
-    queryKey: ["dashboard", "testimonials-count"],
-    queryFn: () => listTestimonials({}),
-  });
-
-  const { data: memberships, isLoading: membershipsLoading } = useQuery({
-    queryKey: ["dashboard", "membership-count"],
-    queryFn: () => listMembershipApplications({}),
-  });
-
-  const { data: recentActivity, isLoading: activityLoading } = useQuery({
-    queryKey: ["recent-activity", "dashboard"],
+  return (
+    <Link className="border-t py-3 flex justify-between gap-2 hover:underline" to={path}>
+      {label}
+      <strong>{query.isError ? "Unavailable" : (query.data ?? "…")}</strong>
+    </Link>
+  );
+}
+export default function Dashboard() {
+  const [expanded, toggle] = useState(false);
+  const { profile, role } = useAuth();
+  const admin = role === "super_admin";
+  const recent = useQuery({
+    queryKey: ["activity", "home"],
     queryFn: () => fetchRecentActivity(5),
+    enabled: admin,
   });
-
-  const pendingMemberships = useMemo(
-    () => (memberships ?? []).filter((m) => m.status === "pending").length,
-    [memberships]
-  );
-
-  const publishedActivities = useMemo(
-    () => (activities ?? []).filter((a) => a.is_published).length,
-    [activities]
-  );
-
-  const stats = [
-    {
-      title: "Total Alumni",
-      value: alumniLoading ? "…" : (alumni?.length ?? 0),
-      icon: GraduationCap,
-      change: "",
-      to: "/admin/alumni",
-    },
-    {
-      title: "Published activities",
-      value: activitiesLoading ? "…" : publishedActivities,
-      icon: Calendar,
-      change: activitiesLoading ? "" : `${activities?.length ?? 0} total`,
-      to: "/admin/activities",
-    },
-    {
-      title: "Publications",
-      value: publicationsLoading ? "…" : (publications?.length ?? 0),
-      icon: FileText,
-      change: "",
-      to: "/admin/publications",
-    },
-    {
-      title: "Team Members",
-      value: teamLoading ? "…" : (teamMembers?.length ?? 0),
-      icon: Users,
-      change: "",
-      to: "/admin/team",
-    },
-    {
-      title: "Testimonials",
-      value: testimonialsLoading ? "…" : (testimonials?.length ?? 0),
-      icon: MessageSquareQuote,
-      change: "",
-      to: "/admin/testimonials",
-    },
-    {
-      title: "Membership Applications",
-      value: membershipsLoading ? "…" : (memberships?.length ?? 0),
-      icon: UserPlus,
-      change: membershipsLoading ? "" : `${pendingMemberships} pending`,
-      to: "/admin/membership",
-    },
-  ];
-
-  const quickActions = [
-    { label: "Add Alumni", icon: GraduationCap, to: "/admin/alumni" },
-    { label: "Create activity", icon: Calendar, to: "/admin/activities" },
-    { label: "New Publication", icon: FileText, to: "/admin/publications" },
-    { label: "Manage Team", icon: Users, to: "/admin/team" },
-  ];
-
+  const batches = useQuery({
+    queryKey: ["internship-admin"],
+    queryFn: () => listBatches(false),
+    enabled: role !== "member",
+  });
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">Dashboard</h1>
-        <p className="text-muted-foreground">Welcome to HEAL Pakistan Admin Panel</p>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {stats.map((stat) => (
-          <Card
-            key={stat.title}
-            className="cursor-pointer hover:border-primary/40 transition-colors"
-            onClick={() => navigate(stat.to)}
-          >
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                {stat.title}
-              </CardTitle>
-              <stat.icon className="h-5 w-5 text-primary" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-3xl font-bold">{stat.value}</div>
-              {stat.change && <p className="text-xs text-muted-foreground mt-1">{stat.change}</p>}
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card>
-          <CardHeader>
-            <CardTitle>Recent Activity</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {activityLoading && <p className="text-sm text-muted-foreground">Loading activity...</p>}
-            {!activityLoading && (!recentActivity || recentActivity.length === 0) && (
-              <p className="text-sm text-muted-foreground">No recent activity yet.</p>
+      <section className="welcome">
+        <p className="eyebrow !text-[#ffdfa6] mb-3">
+          {new Date().toLocaleDateString("en-GB", { dateStyle: "full", timeZone: "Asia/Karachi" })}
+        </p>
+        <h1>Welcome back, {profile?.name?.split(" ")[0] || "colleague"}.</h1>
+        {role !== "member" ? (
+          <div className="mt-6 flex flex-wrap gap-3">
+            <Button className="bg-white text-primary hover:bg-accent" asChild>
+              <Link to="publications?edit=new">Write a publication</Link>
+            </Button>
+            <Button asChild className="border border-white/50 hover:bg-white/10 bg-transparent">
+              <Link to="alumni?new=1">Set up a batch</Link>
+            </Button>
+          </div>
+        ) : (
+          <p className="mt-4">Contact a HEAL Pakistan administrator for editing access.</p>
+        )}
+      </section>
+      {role !== "member" && (
+        <>
+          <div className={"grid gap-4 sm:grid-cols-2 " + (admin ? "xl:grid-cols-4" : "xl:grid-cols-3")}>
+            {tasks.slice(0, admin ? 4 : 3).map((t) => (
+              <Count key={t[0]} task={t} />
+            ))}
+          </div>
+          <div className={"grid gap-5 items-start " + (admin ? "xl:grid-cols-[3fr_2fr]" : "")}>
+            {admin && (
+              <section className="paper">
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="text-2xl font-bold">Recent changes</h2>
+                  <Link className="underline" to="activity">
+                    Full activity log
+                  </Link>
+                </div>
+                {recent.isError
+                  ? "History unavailable"
+                  : recent.isPending
+                    ? "Loading…"
+                    : recent.data.length
+                      ? recent.data.map((row) => (
+                          <div key={row.id} className="py-3 border-t">
+                            <ActivityLine row={row} />
+                          </div>
+                        ))
+                      : "No changes recorded."}
+              </section>
             )}
-            {!activityLoading && recentActivity && (
-              <div className="space-y-4">
-                {recentActivity.map((activity) => (
-                  <div
-                    key={activity.id}
-                    className="flex items-center justify-between border-b border-border pb-3 last:border-0"
-                  >
-                    <div>
-                      <p className="text-sm font-medium">
-                        {activity.action} on {activity.entity}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        by {activity.actor?.name ?? "System"} ({activity.actor?.role ?? "unknown"})
-                      </p>
-                    </div>
-                    <span className="text-xs text-muted-foreground">
-                      {formatDistanceToNow(new Date(activity.created_at), { addSuffix: true })}
-                    </span>
-                  </div>
+            <section className="paper">
+              <h2 className="text-2xl font-bold mb-4">Internship batches</h2>
+              {batches.isError
+                ? "Batches unavailable"
+                : batches.isPending
+                  ? "Loading…"
+                  : batches.data.length
+                    ? batches.data.slice(0, 4).map((b) => (
+                        <Link
+                          key={b.id}
+                          className="block py-4 border-t hover:underline"
+                          to={"alumni?tab=applications&batch=" + b.id}
+                        >
+                          <strong>{b.title}</strong>
+                          <div className="text-muted-foreground">Applications · {intake(b)}</div>
+                        </Link>
+                      ))
+                    : "No batches yet."}
+              <Link className="block underline mt-4" to="alumni">
+                Manage programme
+              </Link>
+            </section>
+          </div>
+          <details className="paper" onToggle={(e) => toggle(e.currentTarget.open)}>
+            <summary className="text-xl font-bold cursor-pointer">Site totals</summary>
+            {expanded && (
+              <div className="mt-4 grid md:grid-cols-2 xl:grid-cols-3 gap-x-8">
+                {totals.slice(0, admin ? 6 : 5).map((t) => (
+                  <SiteTotal key={t[0]} metric={t} />
                 ))}
               </div>
             )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Quick Actions</CardTitle>
-          </CardHeader>
-          <CardContent className="grid grid-cols-2 gap-3">
-            {quickActions.map((action) => (
-              <button
-                key={action.label}
-                className="p-4 rounded-lg border border-border hover:bg-muted transition-colors text-left"
-                onClick={() => navigate(action.to)}
-              >
-                <action.icon className="h-5 w-5 text-primary mb-2" />
-                <p className="text-sm font-medium">{action.label}</p>
-              </button>
-            ))}
-          </CardContent>
-        </Card>
-      </div>
+          </details>
+        </>
+      )}
     </div>
   );
-};
-
-export default Dashboard;
+}

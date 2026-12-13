@@ -49,7 +49,7 @@ export async function updateAdminUser(userId: string, updates: UpdateAdminUserIn
     action: "updated_user",
     entity: "admin_users",
     entityId: userId,
-    metadata: updates,
+    metadata: {...updates},
   });
 
   return data as AdminUser;

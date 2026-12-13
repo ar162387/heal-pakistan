@@ -9,7 +9,7 @@ interface AuthContextValue {
   profile: AdminUser | null;
   role: AdminRole | null;
   loading: boolean;
-  refreshProfile: () => Promise<void>;
+  refreshProfile: (userId: string) => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -20,21 +20,18 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [profile, setProfile] = useState<AdminUser | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const refreshProfile = useCallback(
-    async (userId?: string) => {
-      const targetId = userId ?? session?.user?.id;
-      if (!targetId) return;
+  const refreshProfile = useCallback(async (userId: string) => {
+    const targetId = userId;
+    if (!targetId) return;
 
-      try {
-        const data = await fetchAdminProfile(targetId);
-        setProfile(data);
-      } catch (error) {
-        console.error("Failed to load admin profile", error);
-        setProfile(null);
-      }
-    },
-    [session?.user?.id]
-  );
+    try {
+      const data = await fetchAdminProfile(targetId);
+      setProfile(data);
+    } catch (error) {
+      console.error("Failed to load admin profile", error);
+      setProfile(null);
+    }
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -45,10 +42,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         if (!mounted) return;
         setSession(currentSession);
         if (currentSession?.user?.id) {
-          // Fire-and-forget profile hydrate + last_login touch; don't block auth readiness
-          refreshProfile(currentSession.user.id);
+          await refreshProfile(currentSession.user.id);
           touchLastLogin(currentSession.user.id).catch((error) =>
-            console.warn("Failed to update last_login", error?.message ?? error)
+            console.warn("Failed to update last_login", error?.message ?? error),
           );
         }
       } catch (error) {
@@ -60,15 +56,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
     loadInitialSession();
 
-    const {
-      data: authListener,
-    } = supabase.auth.onAuthStateChange(async (_event, newSession) => {
+    const { data: authListener } = supabase.auth.onAuthStateChange(async (_event, newSession) => {
       if (!mounted) return;
       setSession(newSession);
       if (newSession?.user?.id) {
         refreshProfile(newSession.user.id);
         touchLastLogin(newSession.user.id).catch((error) =>
-          console.warn("Failed to update last_login", error?.message ?? error)
+          console.warn("Failed to update last_login", error?.message ?? error),
         );
       } else {
         setProfile(null);
@@ -91,7 +85,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const value: AuthContextValue = {
     session,
     profile,
-    role: profile?.role ?? null,
+    role: profile?.user_id === session?.user?.id ? (profile?.role ?? null) : null,
     loading,
     refreshProfile,
     signOut: handleSignOut,
@@ -107,4 +101,3 @@ export const useAuth = () => {
   }
   return ctx;
 };
-

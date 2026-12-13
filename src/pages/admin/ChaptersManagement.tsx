@@ -1,3 +1,4 @@
+import {Visibility} from "@/components/admin/Visibility"
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -162,6 +163,7 @@ const ChaptersManagement = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
+  const [visibility,change]=useState("")
   const [searchTerm, setSearchTerm] = useState("");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
@@ -192,13 +194,14 @@ const ChaptersManagement = () => {
     if (!chapters) return [];
     const term = searchTerm.toLowerCase();
     return chapters.filter((chapter) => {
+      if(visibility&&chapter.is_published!==(visibility==="public"))return false;
       if (!term) return true;
       return (
         chapter.name.toLowerCase().includes(term) ||
         (chapter.president_name?.toLowerCase().includes(term) ?? false)
       );
     });
-  }, [chapters, searchTerm]);
+  }, [chapters, searchTerm,visibility]);
 
   const resetCreateState = () => {
     setCreateForm(emptyForm);
@@ -679,7 +682,7 @@ const ChaptersManagement = () => {
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
-          <h1 className="text-2xl font-bold">Chapters Management</h1>
+          <h1 className="text-2xl font-bold">University chapters</h1>
           <p className="text-muted-foreground">Create university chapters, manage leadership, and curate members.</p>
         </div>
         <Dialog
@@ -711,10 +714,10 @@ const ChaptersManagement = () => {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="slug">Slug (optional)</Label>
+                  <Label htmlFor="slug">Custom URL ending (optional)</Label>
                   <Input
                     id="slug"
-                    placeholder="chapter-slug"
+                    placeholder="Generated from the name"
                     value={createForm.slug}
                     onChange={(e) => setCreateForm((prev) => ({ ...prev, slug: e.target.value }))}
                   />
@@ -834,7 +837,7 @@ const ChaptersManagement = () => {
             onChange={(e) => setSearchTerm(e.target.value)}
             className="pl-10"
           />
-        </div>
+        </div><Visibility value={visibility} change={change}/>
       </div>
 
       {isLoading && (
@@ -864,7 +867,7 @@ const ChaptersManagement = () => {
               <div className="flex items-start gap-3">
                 <ChapterAvatar src={chapter.logo_url} alt={chapter.name} icon={Building2} size={56} shape="square" />
                 <div className="flex-1">
-                  <CardTitle className="text-lg">{chapter.name}</CardTitle>
+                  <CardTitle className="text-lg">{chapter.name}</CardTitle>{chapter.is_published&&<a target="_blank" rel="noreferrer" className="underline text-sm" href={"/chapters/"+encodeURIComponent(chapter.slug)}>View public page ↗</a>}
                   <div className="flex flex-wrap gap-3 text-sm text-muted-foreground mt-1">
                     {chapter.president_name && <span>President: {chapter.president_name}</span>}
                   </div>
@@ -924,7 +927,7 @@ const ChaptersManagement = () => {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="edit-slug">Slug</Label>
+                <Label htmlFor="edit-slug">URL ending (changing this breaks existing links)</Label>
                 <Input
                   id="edit-slug"
                   value={editForm.slug}

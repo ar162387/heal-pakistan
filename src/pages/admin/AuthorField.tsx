@@ -18,6 +18,7 @@ export function AuthorField({
     [file, setFile] = useState<File>();
   const client = useQueryClient();
   const profiles = useQuery({ queryKey: ["authors"], queryFn: listAuthors });
+  const match = profiles.data?.find((a) => a.name.trim().toLowerCase() === name.trim().toLowerCase());
   const save = useMutation({
     mutationFn: () => createAuthor(name.trim(), bio.trim(), file!),
     onSuccess: (profile) => {
@@ -30,7 +31,7 @@ export function AuthorField({
     },
   });
   return (
-    <div className="grid gap-3 md:grid-cols-2 items-end">
+    <div className="grid gap-3">
       <label>
         Author
         <select
@@ -43,8 +44,8 @@ export function AuthorField({
           }}
         >
           <option value="text">Plain name</option>
-          <option value="profile">Use profile</option>
-          <option value="new">Create profile</option>
+          <option value="profile">Use saved profile</option>
+          <option value="new">Create reusable profile</option>
         </select>
       </label>
       {mode === "text" ? (
@@ -74,6 +75,14 @@ export function AuthorField({
               </option>
             ))}
           </select>
+          {profiles.data
+            ?.filter((a) => a.id === value.author_id)
+            .map((a) => (
+              <div key={a.id} className="flex gap-2 items-center">
+                <img alt="" className="rounded-full w-12 h-12 object-cover" src={a.photo_url} />
+                <span className="text-sm text-muted-foreground line-clamp-2">{a.bio}</span>
+              </div>
+            ))}
           {profiles.isError && <p role="alert">Cannot load profiles.</p>}
         </>
       ) : (
@@ -85,7 +94,22 @@ export function AuthorField({
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
-          <Textarea className="md:col-span-2"
+          {match && (
+            <div className="bg-muted p-3">
+              An author with this name already exists.{" "}
+              <button
+                type="button"
+                className="underline"
+                onClick={() => {
+                  onChange(match.name, match.id);
+                  setMode("profile");
+                }}
+              >
+                Use saved profile
+              </button>
+            </div>
+          )}
+          <Textarea
             placeholder="Short biography"
             aria-label="Biography"
             maxLength={3000}

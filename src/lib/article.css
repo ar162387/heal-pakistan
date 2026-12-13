@@ -1,0 +1,80 @@
+.article-copy {
+  font:
+    1.15rem/1.7 Georgia,
+    serif;
+  overflow-wrap: anywhere;
+  overflow-x: auto;
+}
+.article-copy :is(p, ul, ol, blockquote, table, img, iframe) {
+  margin: 1em 0;
+}
+.article-copy :is(ul, ol) {
+  padding-inline-start: 1.7em;
+}
+.article-copy ul {
+  list-style: disc;
+}
+.article-copy ol {
+  list-style: decimal;
+}
+.article-copy :is(h1, h2, h3, h4, h5, h6) {
+  font:
+    bold 1.55em/1.25 Carlito,
+    sans-serif;
+  margin: 0.8em 0 0.4em;
+  letter-spacing: normal;
+}
+.article-copy h3 {
+  font-size: 1.3em;
+}
+.article-copy a {
+  color: #ac1730;
+  text-decoration: underline;
+}
+.article-copy blockquote {
+  border-left: 4px solid #c39850;
+  padding-left: 1em;
+  font-style: italic;
+}
+.article-copy img,
+.article-copy iframe {
+  max-width: 100%;
+}
+.article-copy iframe {
+  aspect-ratio: 16/9;
+  width: 100%;
+}
+.article-copy table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.article-copy :is(th, td) {
+  border: 1px solid #99aea2;
+  padding: 8px;
+  min-width: 60px;
+  vertical-align: top;
+}
+.article-copy :is(th, td) p {
+  margin: 0;
+}
+.article-copy th {
+  background: #eef4ef;
+}
+.article-copy [data-align="center"] {
+  text-align: center;
+}
+.article-copy [data-align="right"] {
+  text-align: right;
+}
+.article-copy [data-align="justify"] {
+  text-align: justify;
+}
+.article-copy [data-align="left"] {
+  text-align: left;
+}
+
+.article-copy p img {
+  display: inline-block;
+  vertical-align: middle;
+  height: auto;
+}

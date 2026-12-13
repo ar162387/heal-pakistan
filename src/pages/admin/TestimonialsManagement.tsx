@@ -1,3 +1,4 @@
+import {Visibility} from "@/components/admin/Visibility"
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -50,6 +51,7 @@ const TestimonialsManagement = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
+  const [visibility,change]=useState("")
   const [searchTerm, setSearchTerm] = useState("");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
@@ -67,19 +69,19 @@ const TestimonialsManagement = () => {
     enabled: isAllowed,
   });
 
-  const testimonials = data ?? [];
+  const testimonials = useMemo(()=>data??[],[data]);
 
   const filteredTestimonials = useMemo(() => {
     const term = searchTerm.toLowerCase().trim();
     return testimonials
-      .filter((item) => item.category === "supporter")
+      .filter((item) => item.category === "supporter"&&(!visibility||item.is_published===(visibility==="public")))
       .filter((item) => {
         if (!term) return true;
         return [item.name, item.quote, item.role, item.institute].some((value) =>
           (value ?? "").toLowerCase().includes(term)
         );
       });
-  }, [testimonials, searchTerm]);
+  }, [testimonials, searchTerm,visibility]);
 
   const buildCreatePayload = (form: TestimonialFormState, photoUrl?: string | null) => ({
     category: "supporter" as const,
@@ -346,7 +348,7 @@ const TestimonialsManagement = () => {
             onChange={(e) => setSearchTerm(e.target.value)}
             className="pl-10 w-64"
           />
-        </div>
+        </div><Visibility value={visibility} change={change}/>
       </div>
 
       {isLoading && (
@@ -386,7 +388,7 @@ const TestimonialsManagement = () => {
                     <div className="flex flex-col">
                       <div className="flex items-center gap-2">
                         <h3 className="font-semibold">{testimonial.name}</h3>
-                        {!testimonial.is_published && <EyeOff className="h-4 w-4 text-muted-foreground" title="Hidden" />}
+                        {!testimonial.is_published && <EyeOff className="h-4 w-4 text-muted-foreground" aria-label="Hidden" />}
                       </div>
                       {renderMeta(testimonial)}
                     </div>

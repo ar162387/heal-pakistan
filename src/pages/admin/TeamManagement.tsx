@@ -61,12 +61,14 @@ const TeamManagement = () => {
 
   const isAllowed = role ? allowedRoles.includes(role as typeof allowedRoles[number]) : false;
 
-  const { data: teamMembers, isLoading, isError } = useQuery({
+  const { data: directory, isLoading, isError } = useQuery({
     queryKey: ["team-members"],
     queryFn: () => listTeamMembers({}),
     enabled: isAllowed,
   });
 
+  const [search,find]=useState("")
+  const teamMembers=useMemo(()=>directory?.filter(m=>[m.name,m.designation,m.university].join(" ").toLowerCase().includes(search.toLowerCase().trim())),[directory,search])
   const leadershipMembers = useMemo(() => {
     return teamMembers?.filter((m) => m.role === "founder" || m.role === "co-founder") ?? [];
   }, [teamMembers]);
@@ -265,8 +267,8 @@ const TeamManagement = () => {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Team Management</h1>
-          <p className="text-muted-foreground">Manage leadership, cabinet, and chapter leads</p>
+          <h1 className="text-2xl font-bold">Team &amp; partners</h1>
+          <p className="text-muted-foreground">Manage leadership, cabinet members, chapter leads and collaborators.</p>
         </div>
         <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
           <DialogTrigger asChild>
@@ -390,12 +392,13 @@ const TeamManagement = () => {
         </Dialog>
       </div>
 
+<Input aria-label="Find people or partners" placeholder="Search names, roles or universities" value={search} onChange={e=>find(e.target.value)}/>
       <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as typeof activeTab)}>
         <TabsList>
-          <TabsTrigger value="leadership">Leadership</TabsTrigger>
-          <TabsTrigger value="cabinet">Cabinet</TabsTrigger>
-          <TabsTrigger value="chapters">Chapter Leads</TabsTrigger>
-          <TabsTrigger value="collaborators">Collaborators</TabsTrigger>
+          <TabsTrigger value="leadership">Leadership ({leadershipMembers.length})</TabsTrigger>
+          <TabsTrigger value="cabinet">Cabinet ({cabinetMembers.length})</TabsTrigger>
+          <TabsTrigger value="chapters">Chapter Leads ({chapterLeads.length})</TabsTrigger>
+          <TabsTrigger value="collaborators">Collaborators ({collaborators.length})</TabsTrigger>
         </TabsList>
 
         <TabsContent value="leadership" className="mt-6">

@@ -3,8 +3,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -40,34 +40,54 @@ const emptyForm: AlumniFormState = {
 
 const allowedRoles = ["super_admin", "content_manager"] as const;
 
-const AlumniManagement = ({initialBatch, rosterLabels}:{initialBatch:string;rosterLabels:string[]}) => {
+const AlumniManagement = ({
+  initialBatch,
+  rosterLabels,
+  prefill,
+}: {
+  prefill?: { full_name: string; university: string };
+  initialBatch: string;
+  rosterLabels: string[];
+}) => {
   const { role } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
   const [searchTerm, setSearchTerm] = useState("");
-  const [batchFilter, setBatchFilter] = useState<string | null>(initialBatch||null);
+  const [batchFilter, setBatchFilter] = useState<string | null>(initialBatch || null);
   const [universityFilter, setUniversityFilter] = useState<string | null>(null);
 
-  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [isCreateOpen, setIsCreateOpen] = useState(!!prefill);
   const [isEditOpen, setIsEditOpen] = useState(false);
-  const [createForm, setCreateForm] = useState<AlumniFormState>({...emptyForm,batch:initialBatch});
+  const [createForm, setCreateForm] = useState<AlumniFormState>({
+    ...emptyForm,
+    batch: initialBatch,
+    ...prefill,
+    is_published: !prefill,
+  });
   const [editForm, setEditForm] = useState<AlumniFormState>(emptyForm);
   const [createPhoto, setCreatePhoto] = useState<File | null>(null);
   const [editPhoto, setEditPhoto] = useState<File | null>(null);
   const [editingAlumni, setEditingAlumni] = useState<AlumniProfile | null>(null);
 
-  const isAllowed = role ? allowedRoles.includes(role as typeof allowedRoles[number]) : false;
+  const isAllowed = role ? allowedRoles.includes(role as (typeof allowedRoles)[number]) : false;
 
-  const { data: allProfiles, isLoading, isError } = useQuery({
-    queryKey:["alumni","internship-roster"],queryFn:()=>listAlumni(),enabled:isAllowed
+  const {
+    data: allProfiles,
+    isLoading,
+    isError,
+  } = useQuery({
+    queryKey: ["alumni", "internship-roster"],
+    queryFn: () => listAlumni(),
+    enabled: isAllowed,
   });
-  const term=searchTerm.trim().toLowerCase()
-  const alumni=allProfiles?.filter(person=>
-    (!batchFilter||batchKey(person.batch)===batchKey(batchFilter))&&
-    (!universityFilter||person.university===universityFilter)&&
-    [person.full_name,person.university,person.batch].join(" ").toLowerCase().includes(term)
-  )
+  const term = searchTerm.trim().toLowerCase();
+  const alumni = allProfiles?.filter(
+    (person) =>
+      (!batchFilter || batchKey(person.batch) === batchKey(batchFilter)) &&
+      (!universityFilter || person.university === universityFilter) &&
+      [person.full_name, person.university, person.batch].join(" ").toLowerCase().includes(term),
+  );
 
   const universities = useMemo(() => {
     const values = new Set<string>();
@@ -78,6 +98,36 @@ const AlumniManagement = ({initialBatch, rosterLabels}:{initialBatch:string;rost
   }, [allProfiles]);
 
   const batches = rosterLabels;
+  const [checked, selectPeople] = useState<string[]>([]);
+  const [destination, moveTo] = useState("");
+  const selected = alumni?.filter((a) => checked.includes(a.id)) || [];
+  const move = useMutation({
+    mutationFn: async () => {
+      const failed: string[] = [];
+      for (const person of selected) {
+        try {
+          await updateAlumni(person.id, { batch: destination });
+        } catch {
+          failed.push(person.id);
+        }
+      }
+      return failed;
+    },
+    onSuccess: (failed) => {
+      selectPeople(failed);
+      queryClient.invalidateQueries({ queryKey: ["alumni"] });
+      toast(
+        failed.length
+          ? {
+              title: "Some profiles could not be moved",
+              description: failed.length + " still selected. Please try again.",
+              variant: "destructive",
+            }
+          : { title: "Profiles moved", description: "Batch updated to " + destination },
+      );
+    },
+  });
+
   const createMutation = useMutation({
     mutationFn: async (payload: { form: AlumniFormState; photoFile: File | null }) => {
       const { form, photoFile } = payload;
@@ -88,7 +138,7 @@ const AlumniManagement = ({initialBatch, rosterLabels}:{initialBatch:string;rost
       toast({ title: "Alumni added", description: "Profile created successfully." });
       queryClient.invalidateQueries({ queryKey: ["alumni"] });
       setIsCreateOpen(false);
-      setCreateForm({...emptyForm,batch:batchFilter||""});
+      setCreateForm({ ...emptyForm, batch: batchFilter || "" });
       setCreatePhoto(null);
     },
     onError: (error: unknown) => {
@@ -181,14 +231,21 @@ const AlumniManagement = ({initialBatch, rosterLabels}:{initialBatch:string;rost
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
-          <h1 className="text-2xl font-bold">Interns and alumni</h1>
+          <h2 className="text-2xl font-bold">Interns and alumni</h2>
           <p className="text-muted-foreground">Assign profiles to batches and manage public visibility.</p>
         </div>
-        <datalist id="internship-rosters">{rosterLabels.map(label=><option value={label} key={label}/>)}</datalist>
-        <Dialog open={isCreateOpen} onOpenChange={open=>{
-          if(open)setCreateForm(form=>({...form,batch:batchFilter||form.batch}))
-          setIsCreateOpen(open)
-        }}>
+        <datalist id="internship-rosters">
+          {rosterLabels.map((label) => (
+            <option value={label} key={label} />
+          ))}
+        </datalist>
+        <Dialog
+          open={isCreateOpen}
+          onOpenChange={(open) => {
+            if (open) setCreateForm((form) => ({ ...form, batch: batchFilter || form.batch }));
+            setIsCreateOpen(open);
+          }}
+        >
           <DialogTrigger asChild>
             <Button>
               <Plus className="h-4 w-4 mr-2" />
@@ -203,7 +260,11 @@ const AlumniManagement = ({initialBatch, rosterLabels}:{initialBatch:string;rost
               <div className="flex items-center gap-4">
                 <div className="w-24 h-24 rounded-full bg-muted flex items-center justify-center overflow-hidden">
                   {createPhoto ? (
-                    <img src={URL.createObjectURL(createPhoto)} alt="Preview" className="w-full h-full object-cover" />
+                    <img
+                      src={URL.createObjectURL(createPhoto)}
+                      alt="Preview"
+                      className="w-full h-full object-cover"
+                    />
                   ) : (
                     <Upload className="h-6 w-6 text-muted-foreground" />
                   )}
@@ -243,7 +304,8 @@ const AlumniManagement = ({initialBatch, rosterLabels}:{initialBatch:string;rost
                 <div className="space-y-2">
                   <Label htmlFor="batch">Internship Batch</Label>
                   <Input
-                    id="batch" list="internship-rosters"
+                    id="batch"
+                    list="internship-rosters"
                     placeholder="e.g., Summer 2024"
                     value={createForm.batch}
                     onChange={(e) => setCreateForm({ ...createForm, batch: e.target.value })}
@@ -294,7 +356,13 @@ const AlumniManagement = ({initialBatch, rosterLabels}:{initialBatch:string;rost
                 />
               </div>
               <div className="flex gap-3 pt-2">
-                <Button type="button" variant="outline" className="flex-1" onClick={() => setIsCreateOpen(false)} disabled={createMutation.isPending}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="flex-1"
+                  onClick={() => setIsCreateOpen(false)}
+                  disabled={createMutation.isPending}
+                >
                   Cancel
                 </Button>
                 <Button type="submit" className="flex-1" disabled={createMutation.isPending}>
@@ -319,14 +387,18 @@ const AlumniManagement = ({initialBatch, rosterLabels}:{initialBatch:string;rost
             <div className="relative flex-1 min-w-[220px] max-w-sm">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
+                aria-label="Find people"
                 placeholder="Search by name, university, or batch..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="pl-10"
               />
             </div>
-            <Select value={universityFilter ?? "all"} onValueChange={(v) => setUniversityFilter(v === "all" ? null : v)}>
-              <SelectTrigger className="w-56">
+            <Select
+              value={universityFilter ?? "all"}
+              onValueChange={(v) => setUniversityFilter(v === "all" ? null : v)}
+            >
+              <SelectTrigger aria-label="University" className="w-full sm:w-56">
                 <SelectValue placeholder="Filter by university" />
               </SelectTrigger>
               <SelectContent>
@@ -339,7 +411,7 @@ const AlumniManagement = ({initialBatch, rosterLabels}:{initialBatch:string;rost
               </SelectContent>
             </Select>
             <Select value={batchFilter ?? "all"} onValueChange={(v) => setBatchFilter(v === "all" ? null : v)}>
-              <SelectTrigger className="w-40">
+              <SelectTrigger aria-label="Batch" className="w-full sm:w-52">
                 <SelectValue placeholder="Filter by batch" />
               </SelectTrigger>
               <SelectContent>
@@ -354,100 +426,182 @@ const AlumniManagement = ({initialBatch, rosterLabels}:{initialBatch:string;rost
           </div>
         </CardHeader>
         <CardContent>
+          {selected.length > 0 && (
+            <div className="bg-muted p-3 flex flex-wrap gap-3 items-center rounded-lg mb-4">
+              <strong>{selected.length} selected in these results</strong>
+              <select
+                className="field max-w-xs"
+                disabled={move.isPending}
+                aria-label="Destination batch"
+                value={destination}
+                onChange={(e) => moveTo(e.target.value)}
+              >
+                <option value="">Choose destination batch</option>
+                {batches.map((b) => (
+                  <option key={b}>{b}</option>
+                ))}
+              </select>
+              <Button
+                disabled={!destination || move.isPending}
+                onClick={() => {
+                  if (confirm("Move " + selected.length + " selected profiles to " + destination + "?"))
+                    move.mutate();
+                }}
+              >
+                {move.isPending ? "Moving…" : "Move profiles"}
+              </Button>
+              <Button variant="outline" disabled={move.isPending} onClick={() => selectPeople([])}>
+                Clear selection
+              </Button>
+            </div>
+          )}
           {isLoading && <p className="text-sm text-muted-foreground">Loading alumni...</p>}
           {isError && <p className="text-sm text-destructive">Failed to load alumni.</p>}
           {!isLoading && alumni && (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Photo</TableHead>
-                  <TableHead>Name</TableHead>
-                  <TableHead>University</TableHead>
-                  <TableHead>Batch</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Contact (admin only)</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {alumni.map((item) => (
-                  <TableRow key={item.id}>
-                    <TableCell>
-                      {item.profile_photo_url ? (
-                        <img
-                          src={item.profile_photo_url}
-                          alt={item.full_name}
-                          className="w-10 h-10 rounded-full object-cover border border-border"
+            <>
+              <div className="flex items-center justify-between gap-2 mb-3 text-sm">
+                <label className="flex gap-2 items-center">
+                  <input
+                    className="w-4 h-4 accent-primary"
+                    type="checkbox"
+                    disabled={!alumni.length || move.isPending}
+                    checked={!!alumni.length && selected.length === alumni.length}
+                    onChange={(e) => selectPeople(e.target.checked ? alumni.map((x) => x.id) : [])}
+                  />
+                  Select all results
+                </label>
+                <span role="status">
+                  {alumni.length} of {allProfiles?.length} profiles
+                </span>
+              </div>
+              {!alumni.length && <p className="text-muted-foreground">No profiles found.</p>}
+              <ul
+                className="grid gap-3"
+                style={{ gridTemplateColumns: "repeat(auto-fill,minmax(min(100%,15.5rem),1fr))" }}
+              >
+                {alumni.map((item) => {
+                  const active = checked.includes(item.id);
+                  return (
+                    <li
+                      key={item.id}
+                      className={
+                        "min-w-0 rounded-xl border p-3 transition-colors " +
+                        (active ? "border-primary bg-accent" : "bg-white hover:border-primary/50")
+                      }
+                    >
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          aria-label={"Select " + item.full_name}
+                          className="w-4 h-4 accent-primary"
+                          checked={active}
+                          disabled={move.isPending}
+                          onChange={(e) =>
+                            selectPeople(
+                              e.target.checked ? [...checked, item.id] : checked.filter((id) => id !== item.id),
+                            )
+                          }
                         />
-                      ) : (
-                        <div className="w-10 h-10 rounded-full bg-muted border border-border flex items-center justify-center text-xs text-muted-foreground">
-                          No photo
-                        </div>
-                      )}
-                    </TableCell>
-                    <TableCell className="font-medium">
-                      <div className="flex flex-col">
-                        <span>{item.full_name}</span>
-                        {item.bio && <span className="text-xs text-muted-foreground line-clamp-1">{item.bio}</span>}
-                      </div>
-                    </TableCell>
-                    <TableCell>{item.university}</TableCell>
-                    <TableCell>{item.batch}</TableCell>
-                    <TableCell>
-                      {item.is_published ? (
-                        <Badge className="bg-green-600/15 text-green-700 inline-flex items-center gap-1">
-                          <Check className="h-3 w-3" /> Published
+                        <Badge
+                          className={
+                            item.is_published
+                              ? "bg-emerald-50 text-emerald-800 hover:bg-emerald-50"
+                              : "bg-muted text-muted-foreground hover:bg-muted"
+                          }
+                        >
+                          {item.is_published ? (
+                            <>
+                              <Check size={13} className="mr-1" />
+                              Published
+                            </>
+                          ) : (
+                            <>
+                              <EyeOff size={13} className="mr-1" />
+                              Hidden
+                            </>
+                          )}
                         </Badge>
-                      ) : (
-                        <Badge variant="secondary" className="inline-flex items-center gap-1">
-                          <EyeOff className="h-3 w-3" /> Hidden
-                        </Badge>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <div className="space-y-1 text-xs">
-                        {item.contact_email && (
-                          <div className="flex items-center gap-1 text-muted-foreground">
-                            <Mail className="h-3 w-3" />
-                            <span>{item.contact_email}</span>
-                          </div>
-                        )}
-                        {item.contact_phone && (
-                          <div className="flex items-center gap-1 text-muted-foreground">
-                            <Phone className="h-3 w-3" />
-                            <span>{item.contact_phone}</span>
-                          </div>
-                        )}
-                        {!item.contact_email && !item.contact_phone && (
-                          <span className="text-muted-foreground">—</span>
-                        )}
+                        <Button
+                          className="ml-auto h-8 w-8"
+                          variant="ghost"
+                          size="icon"
+                          title="Edit profile"
+                          aria-label={"Edit " + item.full_name}
+                          onClick={() => startEdit(item)}
+                        >
+                          <Pencil />
+                        </Button>
+                        <Button
+                          className="text-destructive h-8 w-8"
+                          variant="ghost"
+                          size="icon"
+                          title="Remove profile"
+                          aria-label={"Remove " + item.full_name}
+                          onClick={() => handleDelete(item.id)}
+                          disabled={deleteMutation.isPending || move.isPending}
+                        >
+                          <Trash2 />
+                        </Button>
                       </div>
-                    </TableCell>
-                    <TableCell className="text-right space-x-1">
-                      <Button variant="ghost" size="icon" onClick={() => startEdit(item)}>
-                        <Pencil className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="text-destructive"
-                        onClick={() => handleDelete(item.id)}
-                        disabled={deleteMutation.isPending}
+                      <button
+                        className="flex items-center w-full gap-3 text-left my-2 min-h-[4rem] rounded"
+                        onClick={() => startEdit(item)}
+                        aria-label={"Open profile for " + item.full_name}
                       >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
-                {alumni.length === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={7} className="text-center text-sm text-muted-foreground py-6">
-                      No alumni match the current filters.
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
+                        {item.profile_photo_url ? (
+                          <img
+                            loading="lazy"
+                            decoding="async"
+                            className="w-14 h-14 shrink-0 object-cover rounded-lg"
+                            alt=""
+                            src={item.profile_photo_url}
+                          />
+                        ) : (
+                          <span className="grid place-items-center bg-muted w-14 h-14 shrink-0 rounded-lg font-bold text-lg">
+                            {item.full_name
+                              .trim()
+                              .split(/\s+/)
+                              .slice(0, 2)
+                              .map((n) => n[0])
+                              .join("")}
+                          </span>
+                        )}
+                        <span className="min-w-0">
+                          <strong className="block truncate text-base" title={item.full_name}>
+                            {item.full_name}
+                          </strong>
+                          <span
+                            className="text-muted-foreground text-sm line-clamp-2 break-words leading-4"
+                            title={item.university}
+                          >
+                            {item.university}
+                          </span>
+                        </span>
+                      </button>
+                      <p className="border-t pt-2 text-sm leading-4 min-h-[2.6rem] break-words">{item.batch}</p>
+                      {(item.bio || item.contact_email || item.contact_phone) && (
+                        <details className="mt-2 text-sm break-words">
+                          <summary className="cursor-pointer font-semibold">Profile details</summary>
+                          {item.bio && <p className="my-2">{item.bio}</p>}
+                          {item.contact_email && (
+                            <p className="flex gap-2 items-center break-all">
+                              <Mail className="shrink-0" size={14} />
+                              {item.contact_email}
+                            </p>
+                          )}
+                          {item.contact_phone && (
+                            <p className="flex gap-2 items-center">
+                              <Phone size={14} />
+                              {item.contact_phone}
+                            </p>
+                          )}
+                        </details>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </>
           )}
         </CardContent>
       </Card>
@@ -463,7 +617,11 @@ const AlumniManagement = ({initialBatch, rosterLabels}:{initialBatch:string;rost
                 {editPhoto ? (
                   <img src={URL.createObjectURL(editPhoto)} alt="Preview" className="w-full h-full object-cover" />
                 ) : editForm.profile_photo_url ? (
-                  <img src={editForm.profile_photo_url} alt={editForm.full_name} className="w-full h-full object-cover" />
+                  <img
+                    src={editForm.profile_photo_url}
+                    alt={editForm.full_name}
+                    className="w-full h-full object-cover"
+                  />
                 ) : (
                   <Upload className="h-6 w-6 text-muted-foreground" />
                 )}
@@ -501,7 +659,8 @@ const AlumniManagement = ({initialBatch, rosterLabels}:{initialBatch:string;rost
               <div className="space-y-2">
                 <Label htmlFor="edit_batch">Internship Batch</Label>
                 <Input
-                  id="edit_batch" list="internship-rosters"
+                  id="edit_batch"
+                  list="internship-rosters"
                   value={editForm.batch}
                   onChange={(e) => setEditForm({ ...editForm, batch: e.target.value })}
                   required
@@ -548,7 +707,13 @@ const AlumniManagement = ({initialBatch, rosterLabels}:{initialBatch:string;rost
               />
             </div>
             <div className="flex gap-3 pt-2">
-              <Button type="button" variant="outline" className="flex-1" onClick={() => setIsEditOpen(false)} disabled={updateMutation.isPending}>
+              <Button
+                type="button"
+                variant="outline"
+                className="flex-1"
+                onClick={() => setIsEditOpen(false)}
+                disabled={updateMutation.isPending}
+              >
                 Cancel
               </Button>
               <Button type="submit" className="flex-1" disabled={updateMutation.isPending}>

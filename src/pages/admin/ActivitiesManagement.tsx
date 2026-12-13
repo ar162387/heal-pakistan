@@ -1,3 +1,4 @@
+import {Visibility} from "@/components/admin/Visibility"
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -46,7 +47,7 @@ const getActivityStatus = (activity: Activity) => {
   const end = activity.ends_at ? new Date(activity.ends_at) : null;
 
   if (start > now) return { label: "upcoming", className: "bg-blue-600 text-white" };
-  if (end && now > end) return { label: "completed", className: "bg-slate-700 text-white" };
+  if (end ? now >= end : start.toLocaleDateString("sv-SE",{timeZone:"Asia/Karachi"})!==now.toLocaleDateString("sv-SE",{timeZone:"Asia/Karachi"})) return { label: "completed", className: "bg-slate-700 text-white" };
   return { label: "ongoing", className: "bg-emerald-600 text-white" };
 };
 
@@ -80,7 +81,7 @@ const moveQueuedImage = (items: QueuedImage[], id: string, direction: "up" | "do
 
 const formatInputDate = (value?: string | null) => {
   if (!value) return "";
-  return value.slice(0, 16);
+  return new Date(value).toLocaleString("sv-SE",{timeZone:"Asia/Karachi"}).slice(0,16).replace(" ","T");
 };
 
 const ActivitiesManagement = () => {
@@ -88,6 +89,7 @@ const ActivitiesManagement = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
+  const [visibility,change]=useState("")
   const [searchTerm, setSearchTerm] = useState("");
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
@@ -111,6 +113,7 @@ const ActivitiesManagement = () => {
     if (!activities) return [];
     const term = searchTerm.toLowerCase();
     return activities.filter((activity) => {
+      if(visibility&&activity.is_published!==(visibility==="public"))return false;
       if (!term) return true;
       return (
         activity.title.toLowerCase().includes(term) ||
@@ -118,7 +121,7 @@ const ActivitiesManagement = () => {
         (activity.description?.toLowerCase().includes(term) ?? false)
       );
     });
-  }, [activities, searchTerm]);
+  }, [activities, searchTerm,visibility]);
 
   const createMutation = useMutation({
     mutationFn: async (payload: { form: ActivityFormState; bannerFile: File | null; galleryFiles: QueuedImage[] }) => {
@@ -132,8 +135,8 @@ const ActivitiesManagement = () => {
         {
           ...form,
           hero_image_url: heroUrl,
-          starts_at: form.starts_at ? new Date(form.starts_at).toISOString() : "",
-          ends_at: form.ends_at ? new Date(form.ends_at).toISOString() : null,
+          starts_at: form.starts_at ? new Date(form.starts_at+"+05:00").toISOString() : "",
+          ends_at: form.ends_at ? new Date(form.ends_at+"+05:00").toISOString() : null,
           slug: form.slug || undefined,
         },
         galleryUrls
@@ -172,8 +175,8 @@ const ActivitiesManagement = () => {
         {
           ...form,
           hero_image_url: heroUrl,
-          starts_at: form.starts_at ? new Date(form.starts_at).toISOString() : "",
-          ends_at: form.ends_at ? new Date(form.ends_at).toISOString() : null,
+          starts_at: form.starts_at ? new Date(form.starts_at+"+05:00").toISOString() : "",
+          ends_at: form.ends_at ? new Date(form.ends_at+"+05:00").toISOString() : null,
           slug: form.slug || undefined,
         },
         galleryUrls
@@ -316,7 +319,7 @@ const ActivitiesManagement = () => {
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
-          <h1 className="text-2xl font-bold">Activities Management</h1>
+          <h1 className="text-2xl font-bold">News &amp; events</h1>
           <p className="text-muted-foreground">Create new activity pages, manage highlights, and curate galleries.</p>
         </div>
         <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
@@ -342,10 +345,10 @@ const ActivitiesManagement = () => {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="slug">Slug (optional)</Label>
+                  <Label htmlFor="slug">Custom URL ending (optional)</Label>
                   <Input
                     id="slug"
-                    placeholder="activity-slug"
+                    placeholder="Generated from the title"
                     value={createForm.slug}
                     onChange={(e) => setCreateForm((prev) => ({ ...prev, slug: e.target.value }))}
                   />
@@ -354,7 +357,7 @@ const ActivitiesManagement = () => {
 
               <div className="grid md:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="starts_at">Start</Label>
+                  <Label htmlFor="starts_at">Start (PKT)</Label>
                   <Input
                     id="starts_at"
                     type="datetime-local"
@@ -364,7 +367,7 @@ const ActivitiesManagement = () => {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="ends_at">End (optional)</Label>
+                  <Label htmlFor="ends_at">End (PKT, optional)</Label>
                   <Input
                     id="ends_at"
                     type="datetime-local"
@@ -510,7 +513,7 @@ const ActivitiesManagement = () => {
             onChange={(e) => setSearchTerm(e.target.value)}
             className="pl-10"
           />
-        </div>
+        </div><Visibility value={visibility} change={change}/>
       </div>
 
       {isLoading && (
@@ -550,13 +553,13 @@ const ActivitiesManagement = () => {
               )}
               <CardHeader className="pb-2">
                 <div className="flex items-start justify-between gap-2">
-                  <CardTitle className="text-lg">{activity.title}</CardTitle>
+                  <CardTitle className="text-lg">{activity.title}</CardTitle>{activity.is_published&&<a target="_blank" rel="noreferrer" className="underline text-sm" href={"/activities/"+encodeURIComponent(activity.slug)}>View public page ↗</a>}
                   <Badge className={status.className}>{status.label}</Badge>
                 </div>
                 <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
                   <span className="flex items-center gap-1">
                     <Calendar className="h-4 w-4" />
-                    {new Date(activity.starts_at).toLocaleDateString()}
+                    {new Date(activity.starts_at).toLocaleDateString("en-GB",{timeZone:"Asia/Karachi"})}
                   </span>
                   {activity.location && (
                     <span className="flex items-center gap-1">
@@ -582,7 +585,7 @@ const ActivitiesManagement = () => {
                 <p className="text-sm text-muted-foreground line-clamp-3 mb-3">{activity.description}</p>
                 <div className="flex items-center justify-between text-xs text-muted-foreground mb-4">
                   <span>{activity.gallery?.length ?? 0} gallery photos</span>
-                  <span>Starts {new Date(activity.starts_at).toLocaleString()}</span>
+                  <span>Starts {new Date(activity.starts_at).toLocaleString("en-GB",{timeZone:"Asia/Karachi"})} PKT</span>
                 </div>
                 <div className="flex gap-2">
                   <Button variant="outline" size="sm" className="flex-1" onClick={() => startEdit(activity)}>
@@ -622,7 +625,7 @@ const ActivitiesManagement = () => {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="edit-slug">Slug</Label>
+                <Label htmlFor="edit-slug">URL ending (changing this breaks existing links)</Label>
                 <Input
                   id="edit-slug"
                   value={editForm.slug}
@@ -633,7 +636,7 @@ const ActivitiesManagement = () => {
 
             <div className="grid md:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <Label htmlFor="edit-starts_at">Start</Label>
+                <Label htmlFor="edit-starts_at">Start (PKT)</Label>
                 <Input
                   id="edit-starts_at"
                   type="datetime-local"
@@ -643,7 +646,7 @@ const ActivitiesManagement = () => {
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="edit-ends_at">End</Label>
+                <Label htmlFor="edit-ends_at">End (PKT)</Label>
                 <Input
                   id="edit-ends_at"
                   type="datetime-local"
