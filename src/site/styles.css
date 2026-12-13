@@ -610,3 +610,10 @@ body { margin: 0; }
 
 .footer-socials{display:flex;gap:.8rem;margin-top:.45rem}
 .footer-socials a:hover{color:var(--site-red)}
+
+.site-announcement__message {display:flex; align-items:center; gap:inherit; flex-wrap:inherit; max-width:100%; overflow-wrap:anywhere}
+.site-announcement__message + .site-announcement__message {margin-inline-start:2rem}
+.site-announcement__item:has(a:focus-visible) {width:auto;flex-wrap:wrap;white-space:normal}
+@media (prefers-reduced-motion: reduce) {
+  .site-announcement__message + .site-announcement__message {margin-inline-start:0}
+}

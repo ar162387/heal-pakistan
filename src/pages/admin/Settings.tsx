@@ -1,5 +1,5 @@
-import { announcementLink } from "@/lib/announcement";
-import { Switch } from "@/components/ui/switch";
+import { announcementError, announcementItems } from "@/lib/announcement";
+import { AnnouncementEditor } from "./AnnouncementEditor";
 import { useSearchParams } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -148,10 +148,7 @@ const Settings = () => {
     setForm({
       site_name: settings.site_name,
       announcement_enabled: settings.announcement_enabled,
-      announcement_message: settings.announcement_message,
-      announcement_label: settings.announcement_label,
-      announcement_url: settings.announcement_url,
-
+      announcements: announcementItems(settings),
       slogan: settings.slogan ?? "",
       logo_url: settings.logo_url ?? "",
       hero_title: settings.hero_title ?? "",
@@ -189,10 +186,7 @@ const Settings = () => {
       setForm({
         site_name: saved.site_name,
         announcement_enabled: saved.announcement_enabled,
-        announcement_message: saved.announcement_message,
-        announcement_label: saved.announcement_label,
-        announcement_url: saved.announcement_url,
-
+        announcements: announcementItems(saved),
         slogan: saved.slogan ?? "",
         logo_url: saved.logo_url ?? "",
         hero_title: saved.hero_title ?? "",
@@ -220,12 +214,7 @@ const Settings = () => {
     },
   });
 
-  const href = announcementLink(form.announcement_url);
-  const warning = form.announcement_enabled && !form.announcement_message?.trim()
-    ? "Enter an announcement or turn off the strip."
-    : form.announcement_url?.trim() && !href
-      ? "Use a website address starting with https:// or a page path starting with /."
-      : "";
+  const warning = announcementItems(form).some(item => !!announcementError(item));
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (warning) { setParams({tab:"announcement"}); return; }
@@ -243,45 +232,14 @@ const Settings = () => {
       <Tabs value={tab} onValueChange={value=>setParams({tab:value},{replace:true})}>
         <TabsList>
           <TabsTrigger value="general">General</TabsTrigger>
-          <TabsTrigger value="announcement">Announcement</TabsTrigger>
+          <TabsTrigger value="announcement">Announcements</TabsTrigger>
           <TabsTrigger value="hero">Homepage</TabsTrigger>
           <TabsTrigger value="about">About Us</TabsTrigger>
         </TabsList>
 
         <TabsContent value="announcement" className="mt-6">
-          <Card>
-            <CardHeader>
-              <CardTitle>Announcement strip</CardTitle>
-              <CardDescription>This message scrolls below the navigation on every public page.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-5">
-              <div className="flex gap-3 items-center">
-                <Switch id="announcement-enabled" checked={!!form.announcement_enabled}
-                  onCheckedChange={enabled=>setForm(prev=>({...prev,announcement_enabled:enabled}))}/>
-                <Label htmlFor="announcement-enabled">Show announcement on the website</Label>
-              </div>
-              <label className="block">Message
-                <Input maxLength={240} value={form.announcement_message??""} placeholder="What would you like visitors to know?"
-                  onChange={e=>setForm(prev=>({...prev,announcement_message:e.target.value}))}/>
-              </label>
-              <div className="grid gap-4 md:grid-cols-2">
-                <label>Link destination (optional)
-                  <Input value={form.announcement_url??""} placeholder="/internship/ or https://example.org"
-                    onChange={e=>setForm(prev=>({...prev,announcement_url:e.target.value}))}/>
-                </label>
-                <label>Link text
-                  <Input maxLength={60} value={form.announcement_label??""} placeholder="Learn more"
-                    onChange={e=>setForm(prev=>({...prev,announcement_label:e.target.value}))}/>
-                </label>
-              </div>
-              {warning&&<p role="alert" className="text-destructive">{warning}</p>}
-              <h3 className="font-bold">Preview</h3>
-              <div className="bg-muted border-y p-4 flex items-center flex-wrap gap-4 break-words">
-                {form.announcement_enabled?<><strong className="min-w-0 border-l-4 border-destructive pl-3">{form.announcement_message}</strong>
-                  {href&&<a className="text-destructive font-bold underline" href={href} target="_blank" rel="noreferrer">{form.announcement_label?.trim()||"Learn more"}</a>}</>: "Hidden from visitors"}
-              </div>
-            </CardContent>
-          </Card>
+          <AnnouncementEditor settings={form} disabled={isLoading || isError || mutation.isPending}
+            change={patch => setForm(prev => ({ ...prev, ...patch }))} />
         </TabsContent>
         <TabsContent value="general" className="mt-6 space-y-6">
           <Card>

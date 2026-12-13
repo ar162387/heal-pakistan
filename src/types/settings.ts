@@ -1,6 +1,15 @@
+export interface AnnouncementItem {
+  id: string;
+  message: string;
+  label: string;
+  url: string;
+  enabled: boolean;
+}
+
 export interface SiteSettings {
   id: string;
   site_name: string;
+  announcements?: AnnouncementItem[] | null;
   announcement_enabled?: boolean;
   announcement_message?: string;
   announcement_label?: string;
