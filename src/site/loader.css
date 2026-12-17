@@ -1,0 +1,246 @@
+/* Universal HEAL Pakistan loader: the crest's map of Pakistan with the eight
+   UN SDGs HEAL Pakistan works towards orbiting it. The same art is used as the
+   full-page overlay (#heal-loader in site.html) and, cloned, for inline loading. */
+
+.hl {
+  --hl-ink: #163f2f;
+  --hl-red: #b4122c;
+  --hl-green: #4f9a32;
+  --hl-s: 300px;
+  --hl-r: calc(var(--hl-s) * .415);
+  --hl-tile: calc(var(--hl-s) * .148);
+  --hl-spin: 22s;
+  font-family: "Carlito", "Calibri", "Segoe UI", Arial, sans-serif;
+  color: var(--hl-ink);
+}
+
+.hl--page {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: .2rem;
+  --hl-s: min(300px, 74vw);
+  background:
+    radial-gradient(60rem 40rem at 50% 42%, rgba(166, 207, 60, .14), transparent 60%),
+    radial-gradient(40rem 30rem at 50% 110%, rgba(22, 63, 47, .10), transparent 70%),
+    #fbfcfa;
+  transition: opacity .55s cubic-bezier(.4, 0, .2, 1), visibility 0s linear 0s;
+}
+.hl--page::before {
+  /* faint survey-grid texture, a nod to the map */
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(22, 63, 47, .045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(22, 63, 47, .045) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(closest-side at 50% 45%, #000, transparent);
+  -webkit-mask-image: radial-gradient(closest-side at 50% 45%, #000, transparent);
+  pointer-events: none;
+}
+.hl--page > * { position: relative; }
+.hl--page .hl-art { transition: transform .55s cubic-bezier(.4, 0, .2, 1), filter .55s; }
+.hl--page.hl--done {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .55s cubic-bezier(.4, 0, .2, 1), visibility 0s linear .55s;
+}
+.hl--page.hl--done .hl-art { transform: scale(1.08); filter: blur(2px); }
+html:has(.hl--page:not(.hl--done)) { overflow: hidden; }
+
+/* Stage ---------------------------------------------------------------- */
+.hl-stage {
+  position: relative;
+  width: var(--hl-s);
+  height: var(--hl-s);
+  display: grid;
+  place-items: center;
+}
+.hl-stage > * { grid-area: 1 / 1; }
+
+.hl-glow {
+  width: 64%;
+  height: 64%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(166, 207, 60, .38), rgba(79, 154, 50, .12) 60%, transparent);
+  animation: hl-breathe 2.8s ease-in-out infinite;
+}
+
+.hl-ring {
+  width: calc(var(--hl-r) * 2);
+  height: calc(var(--hl-r) * 2);
+  border-radius: 50%;
+  border: 1px dashed rgba(22, 63, 47, .22);
+  animation: hl-spin 60s linear infinite reverse;
+}
+
+/* A bright arc that chases round the orbit, the "progress" of the loader */
+.hl-comet {
+  width: calc(var(--hl-r) * 2 + 6px);
+  height: calc(var(--hl-r) * 2 + 6px);
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 0 62%, rgba(79, 154, 50, .0) 62%, rgba(79, 154, 50, .85) 96%, var(--hl-red) 100%);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px));
+  animation: hl-spin 1.6s cubic-bezier(.55, .15, .45, .85) infinite;
+}
+
+/* SDG orbit ------------------------------------------------------------- */
+.hl-orbit {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  animation: hl-spin var(--hl-spin) linear infinite;
+}
+.hl-slot {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--hl-tile);
+  height: var(--hl-tile);
+  margin: calc(var(--hl-tile) / -2) 0 0 calc(var(--hl-tile) / -2);
+  transform: rotate(calc(var(--i) * 45deg)) translateY(calc(var(--hl-r) * -1)) rotate(calc(var(--i) * -45deg));
+}
+.hl-tile {
+  display: block;
+  width: 100%;
+  height: 100%;
+  animation: hl-spin var(--hl-spin) linear infinite reverse;
+}
+.hl-tile img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 22%;
+  box-shadow: 0 6px 16px -6px rgba(22, 63, 47, .45), 0 0 0 2px #fff;
+  opacity: 0;
+  animation:
+    hl-pop .6s cubic-bezier(.2, .9, .3, 1.3) calc(.15s + var(--i) * .07s) forwards,
+    hl-wave 2.4s ease-in-out calc(.9s + var(--i) * .3s) infinite;
+}
+
+/* Map ------------------------------------------------------------------- */
+.hl-map {
+  width: 60%;
+  height: 60%;
+  overflow: visible;
+  filter: drop-shadow(0 10px 14px rgba(22, 63, 47, .22));
+}
+.hl-land {
+  fill: url(#hl-land);
+  fill-opacity: 0;
+  stroke: #2f7d32;
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: hl-draw 1.3s cubic-bezier(.6, 0, .3, 1) forwards, hl-fill .7s ease .8s forwards;
+}
+.hl-moon {
+  fill: url(#hl-moon);
+  transform-box: view-box;
+  transform-origin: 212px 205px;
+  animation: hl-sweep 3.2s cubic-bezier(.65, 0, .35, 1) infinite;
+}
+.hl-star {
+  fill: var(--hl-ink);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hl-star 1.6s ease-in-out infinite;
+}
+
+/* Words ----------------------------------------------------------------- */
+.hl-word {
+  margin: 1.1rem 0 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: .42em;
+  text-indent: .42em;
+  text-transform: uppercase;
+  color: var(--hl-ink);
+  animation: hl-rise .7s ease .3s both;
+}
+.hl-word b { color: var(--hl-green); font-weight: 700; }
+.hl-tag {
+  margin: 0;
+  font-size: .85rem;
+  font-style: italic;
+  letter-spacing: .08em;
+  color: #6b6869;
+  animation: hl-rise .7s ease .45s both;
+}
+.hl-bar {
+  display: block;
+  margin-top: 1rem;
+  width: 7.5rem;
+  height: 2px;
+  border-radius: 2px;
+  background: rgba(22, 63, 47, .1);
+  overflow: hidden;
+}
+.hl-bar::after {
+  content: "";
+  display: block;
+  width: 40%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--hl-green), var(--hl-red));
+  animation: hl-slide 1.3s cubic-bezier(.65, 0, .35, 1) infinite;
+}
+.hl-sr, .hl-label-sr {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Inline variant (sections, galleries, panels) ---------------------------- */
+.hl--inline {
+  --hl-s: 156px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .55rem;
+  padding: 1.5rem 0;
+  width: 100%;
+}
+.hl--sm { --hl-s: 104px; padding: .75rem 0; }
+.hl--sm .hl-tile img { box-shadow: 0 3px 8px -4px rgba(22, 63, 47, .45), 0 0 0 1px #fff; }
+.hl--inline .hl-holder { display: block; }
+.hl-label {
+  margin: 0;
+  font-size: .85rem;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: #6b6869;
+}
+
+/* Keyframes ------------------------------------------------------------- */
+@keyframes hl-spin { to { transform: rotate(360deg); } }
+@keyframes hl-breathe { 50% { transform: scale(1.12); opacity: .7; } }
+@keyframes hl-draw { to { stroke-dashoffset: 0; } }
+@keyframes hl-fill { to { fill-opacity: 1; stroke-opacity: .35; } }
+@keyframes hl-pop { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: scale(1); } }
+@keyframes hl-wave { 0%, 70%, 100% { transform: scale(1); } 35% { transform: scale(1.16); } }
+@keyframes hl-sweep {
+  0% { transform: rotate(-35deg); opacity: .85; }
+  50% { transform: rotate(325deg); opacity: 1; }
+  100% { transform: rotate(325deg); opacity: .85; }
+}
+@keyframes hl-star { 50% { transform: scale(1.35) rotate(36deg); fill: var(--hl-red); } }
+@keyframes hl-rise { from { opacity: 0; transform: translateY(6px); } }
+@keyframes hl-slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .hl *, .hl *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+  .hl-glow { animation: none; }
+  .hl-tile img { opacity: 1; }
+}

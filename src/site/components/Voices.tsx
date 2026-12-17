@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { PublicTestimonial } from "@/types/testimonials";
 import { Photo } from "./Photo";
 import "../voices.css";
+import { HealLoader } from "./Loader";
 
 export function Voices({
   testimonials,
@@ -65,11 +66,11 @@ export function Voices({
             </figure>
             <a href="/testimonials/">Explore all testimonials</a>
           </>
+        ) : pending ? (
+          <HealLoader label="Loading testimonials" />
         ) : (
           <p>
-            {pending
-              ? "Loading testimonials…"
-              : failed
+            {failed
                 ? "Testimonials are unavailable right now."
                 : "No testimonials have been published yet."}
           </p>

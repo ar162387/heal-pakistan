@@ -5,6 +5,7 @@ import type { PublicAlumniProfile } from "@/types/alumni";
 import { Photo } from "./components/Photo";
 import { SiteFrame } from "./components/SiteFrame";
 import { usePublicAlumni, useSiteData } from "./data";
+import { HealLoader } from "./components/Loader";
 
 const numberFormat = new Intl.NumberFormat("en-PK");
 const labelOrder = new Intl.Collator("en-PK", { numeric: true, sensitivity: "base" });
@@ -96,7 +97,7 @@ export function Alumni() {
                 </li>
               ))}
             </ul>
-          ) : <p>{alumni.isPending ? "Loading batch totals…" : alumni.isError ? "Batch totals are unavailable." : "No batches have been published yet."}</p>}
+          ) : alumni.isPending ? <HealLoader size="sm" label="Loading batch totals" /> : <p>{alumni.isError ? "Batch totals are unavailable." : "No batches have been published yet."}</p>}
         </section>
       </section>
 
@@ -128,7 +129,7 @@ export function Alumni() {
             <button className="site-text-link" type="button" onClick={() => { setSearch(""); setUniversity(""); setBatch(""); }}>Clear filters</button>
           )}
         </form>
-        {alumni.isPending ? <p role="status">Loading alumni…</p> : alumni.isError && !alumni.data ? (
+        {alumni.isPending ? <HealLoader label="Loading alumni" /> : alumni.isError && !alumni.data ? (
           <div className="site-alumni-directory__message" role="status">
             <p>Alumni are unavailable right now.</p>
             <button type="button" className="site-button" onClick={() => void alumni.refetch()}>Try again</button>

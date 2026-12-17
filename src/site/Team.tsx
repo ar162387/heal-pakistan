@@ -2,6 +2,7 @@ import type { PublicTeamMember } from "@/types/team";
 import { Photo } from "./components/Photo";
 import { SiteFrame } from "./components/SiteFrame";
 import { getCabinet, usePublicChapters, usePublicTeam, useSiteData } from "./data";
+import { HealLoader } from "./components/Loader";
 
 function TeamGroup({ id, title, members, pending, failed }: {
   id: string;
@@ -29,7 +30,7 @@ function TeamGroup({ id, title, members, pending, failed }: {
           ))}
         </ul>
       ) : (
-        <p role="status">{pending ? "Loading profiles…" : failed ? "Profiles are unavailable right now." : "No profiles have been published yet."}</p>
+        pending ? <HealLoader label="Loading profiles" /> : <p role="status">{failed ? "Profiles are unavailable right now." : "No profiles have been published yet."}</p>
       )}
     </section>
   );
@@ -76,7 +77,7 @@ export function Team() {
             ))}
           </ul>
         ) : (
-          <p role="status">{chapters.isPending ? "Loading chapters…" : chapters.isError ? "Chapters are unavailable right now." : "No chapters have been published yet."}</p>
+          chapters.isPending ? <HealLoader label="Loading chapters" /> : <p role="status">{chapters.isError ? "Chapters are unavailable right now." : "No chapters have been published yet."}</p>
         )}
       </section>
     </SiteFrame>

@@ -5,6 +5,7 @@ import type { PublicTeamMember } from "@/types/team";
 import { getCabinet, getChapterRegion, regions } from "../data";
 import { ChapterMap } from "./ChapterMap";
 import { Photo } from "./Photo";
+import { HealLoader } from "./Loader";
 
 function Marquee<T extends { id: string }>({ label, items, className, right = false, render }: {
   label: string;
@@ -66,7 +67,7 @@ export function Chapters({ chapters, pending, failed, onApply }: {
       <div className="site-coverage__grid">
         <div aria-live="polite">
           <h3>{currentRegion?.name || "Explore the chapter network"}</h3>
-          {pending ? <p>Loading chapters…</p> : failed ? <p>Chapters are unavailable right now.</p> :
+          {pending ? <HealLoader size="sm" label="Loading chapters" /> : failed ? <p>Chapters are unavailable right now.</p> :
             currentRegion ? (
               <>
                 <p className="site-count">{groups[currentRegion.id].length} {groups[currentRegion.id].length === 1 ? "chapter" : "chapters"}</p>
@@ -131,7 +132,7 @@ export function Alumni({ profiles, pending, failed }: {
               <p>{person.university}</p>
             </article>
           )} />
-        ) : <p>{pending ? "Loading alumni…" : failed ? "Alumni are unavailable right now." : "No alumni profiles are published yet."}</p>}
+        ) : pending ? <HealLoader label="Loading alumni" /> : <p>{failed ? "Alumni are unavailable right now." : "No alumni profiles are published yet."}</p>}
       </div>
     </section>
   );
@@ -157,7 +158,7 @@ export function CabinetAndCollaborators({ people, pending, failed }: {
         <div className="site-cabinet__title">
           <h2 className="site-section-title" id="site-cabinet-heading">Cabinet</h2>
           <a className="site-button" href="/team/">Meet the full team</a>
-          {cabinet.length === 0 && (pending || failed) && <p>{pending ? "Loading the cabinet…" : "Cabinet profiles are unavailable right now."}</p>}
+          {cabinet.length === 0 && (pending || failed) && (pending ? <HealLoader size="sm" label="Loading the cabinet" /> : <p>Cabinet profiles are unavailable right now.</p>)}
         </div>
       </section>
       <section className="site-collaborators" id="collaborators" aria-labelledby="site-collaborators-heading">
@@ -166,7 +167,7 @@ export function CabinetAndCollaborators({ people, pending, failed }: {
           <Marquee label="collaborator logos" className="site-collaborator-marquee" items={collaborators} right render={(person,duplicate) => (
             <a href={"/collaborators/#partner-"+person.id} tabIndex={duplicate?-1:undefined}>{person.photo_url ? <img src={person.photo_url} alt={person.name} loading="lazy" /> : person.name}</a>
           )} />
-        ) : <p>{pending ? "Loading collaborators…" : failed ? "Collaborators are unavailable right now." : "No collaborator logos are published yet."}</p>}
+        ) : pending ? <HealLoader label="Loading collaborators" /> : <p>{failed ? "Collaborators are unavailable right now." : "No collaborator logos are published yet."}</p>}
       </section>
     </>
   );

@@ -7,14 +7,16 @@ import { Publications } from "./Publications";
 import { Events } from "./Events";
 import { Gallery } from "./Gallery";
 import { AnimatedCardBorder } from "@/components/chapters/AnimatedCardBorder";
+import { HealLoader } from "./components/Loader";
 
 function Chapter({ id }: { id: string }) {
   const chapters = usePublicChapters();
   const c = chapters.data?.find((x) => x.slug === id || x.id === id);
+  if (!c && chapters.isPending) return <HealLoader label="Loading chapter" />;
   if (!c)
     return (
       <a className="lib-back" href="/team/#chapters">
-        {chapters.isPending ? "Loading chapter…" : "Chapter unavailable. View all chapters →"}
+        Chapter unavailable. View all chapters →
       </a>
     );
   const leaders = (["president", "vice_president", "general_secretary", "media_head"] as const)
@@ -94,7 +96,7 @@ export function Library() {
       {({ openPanel }) => (
         <div className="site-shell lib">
           {query?.isPending ? (
-            <p>Loading…</p>
+            <HealLoader />
           ) : query?.isError ? (
             <p>
               Unable to load this page. <button onClick={() => query.refetch()}>Try again</button>

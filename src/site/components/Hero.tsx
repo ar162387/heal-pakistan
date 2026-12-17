@@ -3,6 +3,7 @@ import type { HeroSlide } from "@/api/hero";
 import type { PublicActivity } from "@/types/activities";
 import community from "../assets/community.webp";
 import { activityHref, activityImage, eventPhase } from "../data";
+import { HealLoader } from "./Loader";
 
 const eventDate = new Intl.DateTimeFormat("en-PK", {
   day: "numeric",
@@ -71,7 +72,7 @@ function EventRail({
       </div>
       <div className="site-events__results" aria-live="polite">
         {pending ? (
-          <p>Loading events…</p>
+          <HealLoader size="sm" label="Loading events" />
         ) : failed ? (
           <p>Events are unavailable right now.</p>
         ) : shown.length ? (

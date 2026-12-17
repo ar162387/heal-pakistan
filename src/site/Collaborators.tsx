@@ -3,6 +3,7 @@ import { Search } from "lucide-react";
 import { usePublicTeam, useSiteData } from "./data";
 import { SiteFrame } from "./components/SiteFrame";
 import { Photo } from "./components/Photo";
+import { HealLoader } from "./components/Loader";
 
 export function Collaborators() {
   const site = useSiteData();
@@ -48,11 +49,10 @@ export function Collaborators() {
             />
           </label>
         </div>
-        {!matches.length && (
+        {!matches.length && team.isPending && <HealLoader label="Loading collaborators" />}
+        {!matches.length && !team.isPending && (
           <p role="status">
-            {team.isPending
-              ? "Loading collaborators…"
-              : team.isError
+            {team.isError
                 ? "Collaborators are unavailable right now."
                 : search
                   ? "No matching collaborators."

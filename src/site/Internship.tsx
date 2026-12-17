@@ -9,6 +9,7 @@ import { Photo } from "./components/Photo";
 import { Modal } from "./components/Dialogs";
 import { usePublicAlumni, useSiteData } from "./data";
 import "./internship.css";
+import { HealLoader } from "./components/Loader";
 
 function date(value: string) {
   return new Date(value + "T00:00:00Z").toLocaleDateString("en-GB", { dateStyle: "medium", timeZone: "UTC" });
@@ -206,7 +207,7 @@ export function Internship() {
             <CalendarDays size={29} aria-hidden />
             <h2>Applications</h2>
             {batches.isPending ? (
-              <p>Checking application dates…</p>
+              <HealLoader size="sm" label="Checking dates" />
             ) : batches.isError ? (
               <button className="site-button site-button--white" onClick={() => batches.refetch()}>
                 Retry loading batches
@@ -284,7 +285,7 @@ export function Internship() {
             </a>
           </div>
           {alumni.isPending ? (
-            <p>Loading alumni…</p>
+            <HealLoader label="Loading alumni" />
           ) : alumni.isError ? (
             <button className="site-button" onClick={() => alumni.refetch()}>
               Retry loading alumni

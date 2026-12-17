@@ -2,6 +2,7 @@ import { GetInvolved, SiteFrame } from "./components/SiteFrame";
 import { Photo } from "./components/Photo";
 import { usePublicTeam, useSiteData } from "./data";
 import community from "./assets/community.webp";
+import { HealLoader } from "./components/Loader";
 
 const missionText = "At HEAL Pakistan, we inspire humanity and foster healing through our initiative to reach the unreached. We empower the youth with education and awareness, cultivating a compassionate generation dedicated to uplifting communities across our nation.";
 const visionText = "To create a Pakistan where every community has access to education, healthcare, and opportunities for growth. We envision a nation led by compassionate, educated young leaders committed to positive change.";
@@ -73,7 +74,7 @@ export function About() {
               ))}
             </div>
           ) : (
-            <p role="status">{team.isPending ? "Loading founders…" : team.isError ? "Unable to load founders. Please try again later." : "Founder information will be available soon."}</p>
+            team.isPending ? <HealLoader label="Loading founders" /> : <p role="status">{team.isError ? "Unable to load founders. Please try again later." : "Founder information will be available soon."}</p>
           )}
         </section>
         <GetInvolved />

@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRoot } from "react-dom/client";
 import "./styles.css";
 import "./library.css";
+import { hidePageLoader, PageReady, watchNavigation } from "./components/Loader";
 
 const client = new QueryClient({
   defaultOptions: { queries: { staleTime: 60_000, retry: 1 } },
@@ -26,8 +27,13 @@ async function renderPage() {
   createRoot(document.getElementById("heal-site")!).render(
     <QueryClientProvider client={client}>
       <Page />
+      <PageReady client={client} />
     </QueryClientProvider>,
   );
 }
 
-void renderPage();
+watchNavigation();
+void renderPage().catch((error) => {
+  hidePageLoader();
+  throw error;
+});

@@ -5,6 +5,7 @@ import { Photo } from "./components/Photo";
 import type { PublicTestimonial } from "@/types/testimonials";
 import "./voices.css";
 import { useSiteData, useTestimonials } from "./data";
+import { HealLoader } from "./components/Loader";
 
 function credit(person: PublicTestimonial) {
   return [...new Set([person.role, person.institute, person.university, person.batch].filter(Boolean))].join(
@@ -97,11 +98,10 @@ export function Testimonials() {
             </label>
           )}
         </div>
-        {!matches.length && (
+        {!matches.length && isPending && <HealLoader label="Loading testimonials" />}
+        {!matches.length && !isPending && (
           <p role="status">
-            {isPending
-              ? "Loading testimonials…"
-              : isError
+            {isError
                 ? "Testimonials are unavailable right now."
                 : !people.length
                   ? "No testimonials have been published yet."

@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { listAlbums } from "@/api/gallery";
 import type { Album } from "@/api/gallery";
 import { Modal } from "./components/Dialogs";
+import { HealLoader } from "./components/Loader";
 
 const root = "/gallery/";
 function preview(src: string, width = 720) {
@@ -11,6 +12,16 @@ function preview(src: string, width = 720) {
     (m) => m + "f_auto,q_auto,c_limit,w_" + width + "/",
   );
 }
+function FullPhoto({ src, alt }: { src: string; alt: string }) {
+  const [loaded, setLoaded] = useState(false);
+  return (
+    <>
+      {!loaded && <HealLoader label="Loading photo" />}
+      <img src={src} className="lib-full" alt={alt} style={loaded ? undefined : { display: "none" }} onLoad={() => setLoaded(true)} onError={() => setLoaded(true)} />
+    </>
+  );
+}
+
 export function Board({ photos, title }: { photos: string[]; title: string }) {
   const [index, setIndex] = useState<number>();
   const move = useCallback(
@@ -35,7 +46,7 @@ export function Board({ photos, title }: { photos: string[]; title: string }) {
       ))}
       {index !== undefined && (
         <Modal onClose={() => setIndex(undefined)} title={`Photo ${index + 1} of ${photos.length}`}>
-          <img src={photos[index]} className="lib-full" alt={title} />
+          <FullPhoto key={photos[index]} src={photos[index]} alt={title} />
           <div className="lib-controls">
             {photos.length > 1 && <button onClick={() => move(-1)}>← Previous</button>}
             <a href={photos[index]} target="_blank" rel="noreferrer">
@@ -102,7 +113,7 @@ export function Gallery({ id }: { id?: string }) {
         </button>
       </p>
     );
-  if (query.isPending) return <p>Loading albums…</p>;
+  if (query.isPending) return <HealLoader label="Loading albums" />;
   if (id) {
     const album = albums.find((a) => a.slug === id || a.id === id);
     if (!album)
