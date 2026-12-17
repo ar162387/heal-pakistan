@@ -132,9 +132,9 @@ const AdminLayout = () => {
           <Outlet context={{ userRole }} />
         </main>
         <footer className="text-center text-sm text-muted-foreground p-4">
-          Powered by{" "}
-          <a className="underline" href="https://www.vibecoderzz.com" target="_blank" rel="noreferrer">
-            Vibe Coderzz
+          Website by{" "}
+          <a className="underline" href="https://www.vibecoderzz.com/" target="_blank" rel="noreferrer">
+            Vibecoderzz
           </a>
         </footer>
       </div>

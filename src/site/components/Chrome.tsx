@@ -338,7 +338,7 @@ export function SiteFooter({ settings }: { settings?: SiteSettings | null }) {
             target="_blank"
             rel="noopener noreferrer"
           >
-            Powered by <strong>Vibe Coderzz</strong>
+            Website by <strong>Vibecoderzz</strong>
           </a>
           <a href="https://sdgs.un.org/goals">United Nations Sustainable Development Goals</a>
         </div>
