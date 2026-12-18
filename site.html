@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#163f2f">
 <link rel="icon" href="/logohealpak.jpg">
 <link rel="stylesheet" href="/src/site/loader.css">
+<!-- The full-screen loader is for the first page of a visit; later pages keep the header and load their sections in place. -->
+<script>try{if(sessionStorage.getItem("heal-loaded"))document.documentElement.classList.add("hl-seen")}catch(e){}</script>
 </head>
 <body>
 <div id="heal-loader" class="hl hl--page" role="status" aria-live="polite">

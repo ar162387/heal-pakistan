@@ -52,7 +52,9 @@
   transition: opacity .55s cubic-bezier(.4, 0, .2, 1), visibility 0s linear .55s;
 }
 .hl--page.hl--done .hl-art { transform: scale(1.08); filter: blur(2px); }
-html:has(.hl--page:not(.hl--done)) { overflow: hidden; }
+/* Not display:none: the inline loaders use the gradients defined in this overlay. */
+.hl-seen .hl--page { opacity: 0; visibility: hidden; pointer-events: none; transition: none; }
+html:not(.hl-seen):has(.hl--page:not(.hl--done)) { overflow: hidden; }
 
 /* Stage ---------------------------------------------------------------- */
 .hl-stage {

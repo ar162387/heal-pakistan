@@ -2,12 +2,13 @@ import { useEffect, useLayoutEffect, useRef } from "react";
 import type { QueryClient } from "@tanstack/react-query";
 
 // site.html renders the full-page loader (#heal-loader) before any script runs,
-// so it is on screen from the first paint. Its art is cloned here once, before
-// the overlay is ever removed, and reused for every inline loader.
+// so it is on screen from the first paint of a visit. Later pages in the same
+// visit hide it (the hl-seen class) and load their sections in place instead.
+// Its art is cloned here once and reused for every inline loader.
 const overlayId = "heal-loader";
-const pageTemplate = document.getElementById(overlayId)?.cloneNode(true) as HTMLElement | undefined;
-const art = pageTemplate?.querySelector(".hl-art");
+const art = document.querySelector(`#${overlayId} .hl-art`)?.cloneNode(true) as Element | undefined;
 const minimumMs = 900; // since navigation start, so the animation reads as intended rather than flickering
+export const firstPageOfVisit = !document.documentElement.classList.contains("hl-seen");
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -30,18 +31,11 @@ export function hidePageLoader() {
   if (!el || el.classList.contains("hl--done")) return;
   el.classList.add("hl--done");
   el.setAttribute("aria-hidden", "true");
-}
-
-export function showPageLoader() {
-  let el = document.getElementById(overlayId);
-  if (!el && pageTemplate) {
-    el = pageTemplate.cloneNode(true) as HTMLElement;
-    el.classList.add("hl--done");
-    document.body.prepend(el);
-    void el.offsetWidth; // start from the hidden state so it fades in
+  try {
+    sessionStorage.setItem("heal-loaded", "1");
+  } catch {
+    // Storage may be unavailable (private mode); the splash then shows on each page.
   }
-  el?.removeAttribute("aria-hidden");
-  el?.classList.remove("hl--done");
 }
 
 /** Hides the full-page loader once the page's data and visible pictures are in. */
@@ -52,8 +46,10 @@ function settle(client: QueryClient) {
     finished = true;
     unsubscribe();
     clearTimeout(cap);
-    await Promise.race([visibleImages(), wait(2500)]);
-    await wait(minimumMs - performance.now());
+    if (firstPageOfVisit) {
+      await Promise.race([visibleImages(), wait(2500)]);
+      await wait(minimumMs - performance.now());
+    }
     hidePageLoader();
   };
   const check = () => setTimeout(() => client.isFetching() === 0 && void finish(), 60);
@@ -66,22 +62,6 @@ function settle(client: QueryClient) {
 export function PageReady({ client }: { client: QueryClient }) {
   useEffect(() => settle(client), [client]);
   return null;
-}
-
-/** Shows the loader as soon as a link to another public page is followed. */
-export function watchNavigation() {
-  document.addEventListener("click", (event) => {
-    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    const link = (event.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
-    if (!link || (link.target && link.target !== "_self") || link.hasAttribute("download")) return;
-    const url = new URL(link.href, location.href);
-    if (url.origin !== location.origin || /^\/admin(\/|$)/.test(url.pathname)) return;
-    if (/\.[a-z0-9]{2,5}$/i.test(url.pathname)) return; // files such as PDFs and images
-    if (url.pathname === location.pathname && url.search === location.search) return; // same-page anchors
-    showPageLoader();
-  });
-  // Pages restored from the back/forward cache never reload, so clear the loader.
-  addEventListener("pageshow", (event) => event.persisted && hidePageLoader());
 }
 
 /** The same loader, sized for a section of a page. */
