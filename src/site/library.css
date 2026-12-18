@@ -199,6 +199,16 @@
   flex-wrap: wrap;
   gap: .85rem 1.5rem;
 }
+.lib-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .6rem;
+  min-width: 0;
+}
+.lib-links a {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
 @media (min-width: 961px) {
   .lib-related {
     position: sticky;

@@ -3,6 +3,7 @@ export type PublicationStatus = "draft" | "published";
 
 export type Author = { slug?: string; id: string; name: string; bio: string; photo_url: string };
 export type PublicationFormat = "opinion" | "reports" | "other";
+export type PublishedLink = { name: string; url: string };
 export interface Publication {
   slug?: string;
   author_id?: string | null;
@@ -17,7 +18,7 @@ export interface Publication {
   status: PublicationStatus;
   content: string;
   cover_image_url?: string | null;
-  external_url?: string | null;
+  published_links: PublishedLink[];
   is_published: boolean;
   created_by?: string | null;
   created_at: string;

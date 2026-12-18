@@ -81,7 +81,7 @@ function Reader({ item, items }: { item: Item; items: Item[] }) {
     .filter((a) => a.id !== item.id)
     .sort((a, b) => score(b) - score(a))
     .slice(0, 4);
-  const link = publicLink(item.external_url);
+  const links = item.published_links.filter((link) => publicLink(link.url));
   const clean = articleBody(item.content,item.title);
   return (
     <>
@@ -100,10 +100,14 @@ function Reader({ item, items }: { item: Item; items: Item[] }) {
             <p>
               By <Byline item={item} />
             </p>
-            {link && (
-              <a className="site-button" href={link} rel="noreferrer" target="_blank">
-                Open original publication ↗
-              </a>
+            {!!links.length && (
+              <div className="lib-links">
+                {links.map((link, i) => (
+                  <a className="site-button" key={i} href={publicLink(link.url)} rel="noreferrer" target="_blank">
+                    Also published in {link.name} ↗
+                  </a>
+                ))}
+              </div>
             )}
           </div>
           {item.cover_image_url && <img className="lib-cover" src={item.cover_image_url} alt="" />}

@@ -1,7 +1,7 @@
 import { supabase } from "@/lib/supabaseClient";
 import { uploadImageToCloudinary } from "@/lib/cloudinary";
 import { logActivity } from "./activity";
-import { Author, Publication, PublicPublication, PublicationStatus, PublicationType } from "@/types/publications";
+import { Author, Publication, PublicPublication, PublicationStatus, PublicationType, PublishedLink } from "@/types/publications";
 
 export interface PublicationsFilters {
   search?: string;
@@ -30,7 +30,7 @@ export interface CreatePublicationInput {
   status?: PublicationStatus;
   content: string;
   cover_image_url?: string | null;
-  external_url?: string | null;
+  published_links?: PublishedLink[];
   is_published?: boolean;
 }
 
@@ -152,7 +152,7 @@ export async function fetchFilteredPublicPublications(
 
   let query = supabase
     .from("publications")
-    .select("id, title, author, published_on, type, category, content, cover_image_url, external_url, created_at")
+    .select("id, title, author, published_on, type, category, content, cover_image_url, published_links, created_at")
     .eq("is_published", true)
     .eq("status", "published")
     .order("published_on", { ascending: false })
@@ -241,7 +241,7 @@ export async function fetchPublicationFilters(): Promise<{
 export async function fetchPublicPublication(id: string): Promise<PublicPublication | null> {
   const { data, error } = await supabase
     .from("publications")
-    .select("id, title, author, published_on, type, category, content, cover_image_url, external_url, created_at")
+    .select("id, title, author, published_on, type, category, content, cover_image_url, published_links, created_at")
     .eq("is_published", true)
     .eq("status", "published")
     .eq("id", id)
@@ -292,7 +292,7 @@ export async function readLibrary() {
     const { data, error } = await supabase
       .from("publications")
       .select(
-        "id,slug,title,author,author_id,profile:publication_authors(*),published_on,type,format,category,content,cover_image_url,external_url,created_at",
+        "id,slug,title,author,author_id,profile:publication_authors(*),published_on,type,format,category,content,cover_image_url,published_links,created_at",
       )
       .eq("is_published", true)
       .eq("status", "published")

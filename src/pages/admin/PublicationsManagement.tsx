@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AuthorField } from "./AuthorField";
+import { PublishedLinksField } from "./PublishedLinksField";
 
 import { articleBody } from "@/lib/article";
 import { stripHtmlToText } from "@/lib/utils";
@@ -59,7 +60,7 @@ function Composer({
     format: item ? publicationFormat(item) : "opinion",
     content: item?.content || "",
     cover_image_url: item?.cover_image_url || null,
-    external_url: item?.external_url || null,
+    published_links: item?.published_links || [],
     published_on: item?.published_on || pakistanDay(),
   }));
   const [dirty, mark] = useState(false),
@@ -87,17 +88,24 @@ function Composer({
   }
   const save = useMutation({
     mutationFn: async (publish: boolean) => {
+      const published_links = form.published_links
+        .map((link) => ({ ...link, name: link.name.trim(), url: link.url.trim() }))
+        .filter((link) => link.name || link.url);
       if (!form.title.trim() || !form.published_on) throw Error("Enter a title and publication date.");
       if (
         publish &&
         (!form.author.trim() ||
-          !(stripHtmlToText(form.content).trim() || form.external_url || form.content.includes("<img")))
+          !(stripHtmlToText(form.content).trim() || published_links.length || form.content.includes("<img")))
       )
-        throw Error("Add an author and either article content or an original link.");
-      if (form.external_url && !/^https?:\/\/[^\s/]+\S*$/i.test(form.external_url))
-        throw Error("Use an original link beginning with https:// or http://.");
+        throw Error("Add an author and either article content or an “Also published in” link.");
+      for (const { name, url } of published_links) {
+        if (!name) throw Error("Add the publication name for " + url + ".");
+        if (!/^https?:\/\/[^\s/]+\S*$/i.test(url))
+          throw Error("The link for " + name + " must begin with https:// or http://.");
+      }
       const values: CreatePublicationInput = {
         ...form,
+        published_links,
         title: form.title.trim(),
         author: form.author.trim(),
         category: form.category.trim() || "General",
@@ -105,7 +113,9 @@ function Composer({
         is_published: publish,
       };
       if (!item) return createPublication(values);
-      const changes = Object.fromEntries(Object.entries(values).filter(([key, value]) => item[key] !== value));
+      const changes = Object.fromEntries(
+        Object.entries(values).filter(([key, value]) => JSON.stringify(item[key]) !== JSON.stringify(value)),
+      );
       return Object.keys(changes).length ? updatePublication(item.id, changes) : item;
     },
     onSuccess: (data) => {
@@ -165,11 +175,13 @@ function Composer({
           </p>
           <h1 className="font-bold break-words">{form.title || "Untitled"}</h1>
           <p>By {form.author}</p>
-          {form.external_url && /^https?:\/\//i.test(form.external_url) && (
-            <a className="block underline" href={form.external_url} target="_blank" rel="noreferrer">
-              Open original publication ↗
-            </a>
-          )}
+          {form.published_links
+            .filter((link) => /^https?:\/\//i.test(link.url.trim()))
+            .map((link, i) => (
+              <a className="block underline" key={i} href={link.url.trim()} target="_blank" rel="noreferrer">
+                Also published in {link.name} ↗
+              </a>
+            ))}
           {form.cover_image_url && <img className="max-h-96 mx-auto" alt="" src={form.cover_image_url} />}
           <div
             className="article-copy max-w-[46rem] mx-auto"
@@ -233,15 +245,10 @@ function Composer({
               onChange={(e) => patch({ published_on: e.target.value })}
             />
           </label>
-          <label>
-            Original link (optional)
-            <Input
-              type="url"
-              placeholder="https://"
-              value={form.external_url || ""}
-              onChange={(e) => patch({ external_url: e.target.value || null })}
-            />
-          </label>
+          <PublishedLinksField
+            links={form.published_links}
+            onChange={(published_links) => patch({ published_links })}
+          />
           <label>
             Cover image
             <Input
